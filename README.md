@@ -1,15 +1,15 @@
 <a href="https://keelinfra.io/jenkins/upgrade-matrix/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.svg">
-    <img alt="Jenkins upgrade check: every LTS line since 2.60.3, upgraded to 2.580.2 in a rehearsal with the 300 most installed plugins. Replacing only the core, 12 lines do not start and 12 start with plugins failing, 13.6% of reporting controllers; going through the planned stops, 38 of 38 load every plugin." src=".github/readme/hero-light.svg" width="100%">
+    <img alt="jenkins-upgrade: every LTS line since 2.60.3, upgraded to 2.580.2 in a rehearsal with the 300 most installed plugins. Replacing only the core, 12 lines do not start and 12 start with plugins failing, 13.6% of reporting controllers; going through the planned stops, 38 of 38 load every plugin." src=".github/readme/hero-light.svg" width="100%">
   </picture>
 </a>
 
 <p align="center">
-  <a href="https://github.com/keelinfra/jenkins-upgrade-check/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/keelinfra/jenkins-upgrade-check/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b2239"></a>
-  <a href="https://github.com/keelinfra/jenkins-upgrade-check/tree/matrix"><img alt="Upgrade matrix" src="https://img.shields.io/github/actions/workflow/status/keelinfra/jenkins-upgrade-check/experiment.yml?style=flat-square&label=upgrade%20matrix&labelColor=0b2239"></a>
-  <a href="https://github.com/keelinfra/jenkins-upgrade-check/releases"><img alt="Release" src="https://img.shields.io/github/v/release/keelinfra/jenkins-upgrade-check?style=flat-square&label=release&labelColor=0b2239&color=b06d10"></a>
-  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/keelinfra/jenkins-upgrade-check?style=flat-square&labelColor=0b2239&color=b06d10"></a>
+  <a href="https://github.com/keelinfra/jenkins-upgrade/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/keelinfra/jenkins-upgrade/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0b2239"></a>
+  <a href="https://github.com/keelinfra/jenkins-upgrade/tree/matrix"><img alt="Upgrade matrix" src="https://img.shields.io/github/actions/workflow/status/keelinfra/jenkins-upgrade/experiment.yml?style=flat-square&label=upgrade%20matrix&labelColor=0b2239"></a>
+  <a href="https://github.com/keelinfra/jenkins-upgrade/releases"><img alt="Release" src="https://img.shields.io/github/v/release/keelinfra/jenkins-upgrade?style=flat-square&label=release&labelColor=0b2239&color=b06d10"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/keelinfra/jenkins-upgrade?style=flat-square&labelColor=0b2239&color=b06d10"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-b06d10?style=flat-square&labelColor=0b2239"></a>
 </p>
 
@@ -46,8 +46,8 @@ plugins that were split out of core, and Jenkins does not download them when it 
 2.580.1 run on 2026-10-21 came out the same.
 
 - The table and what it means: [keelinfra.io/jenkins/upgrade-matrix](https://keelinfra.io/jenkins/upgrade-matrix/)
-- The plan and summary for every row: the [matrix branch](https://github.com/keelinfra/jenkins-upgrade-check/tree/matrix)
-- The data: [`2.580.2/matrix.json`](https://raw.githubusercontent.com/keelinfra/jenkins-upgrade-check/matrix/2.580.2/matrix.json)
+- The plan and summary for every row: the [matrix branch](https://github.com/keelinfra/jenkins-upgrade/tree/matrix)
+- The data: [`2.580.2/matrix.json`](https://raw.githubusercontent.com/keelinfra/jenkins-upgrade/matrix/2.580.2/matrix.json)
 
 The "Upgrade matrix" workflow runs it again from every LTS line whenever a new LTS is out.
 
@@ -75,7 +75,7 @@ A prompt you can give the agent:
 
 ```text
 Upgrade my Jenkins controller from <current version> to 2.580.2. Use the tested path in
-https://raw.githubusercontent.com/keelinfra/jenkins-upgrade-check/matrix/2.580.2/matrix.json:
+https://raw.githubusercontent.com/keelinfra/jenkins-upgrade/matrix/2.580.2/matrix.json:
 take the row with "top": 300 whose "from" is the last release of my LTS line, and go through
 its "stops" in order. Before the first stop, back up JENKINS_HOME and update every plugin on the
 current version. At each stop, switch the controller and every agent to the stop's "java",
@@ -90,7 +90,7 @@ connected with [Agent8](https://github.com/keelinfra/agent8).
 
 ## Rehearse your own controller
 
-`jenkins-upgrade-check` covers the whole upgrade:
+`jenkins-upgrade` covers the whole upgrade:
 
 1. **plan** works out the path (the Java version and the core for each stop), the
    plugin versions for each step including new dependencies, and what the update
@@ -117,7 +117,7 @@ The runbook follows the same method for every install type:
 - Rehearse on a copy until it is clean. Nothing reaches users or other systems.
 - In the window, Jenkins stops taking new builds and waits for running ones to
   finish (quiet down), so nothing is killed. Then it stops and is backed up.
-- The new version starts in quiet mode: an init script from `jenkins-upgrade-check
+- The new version starts in quiet mode: an init script from `jenkins-upgrade
   probe --quiet` keeps builds from starting and records what loaded and what did not.
 - `verify` says GO or ROLL BACK. On GO you cancel quiet mode and users are back.
   On ROLL BACK you restore the backup and the old version; since no build ran on the
@@ -131,17 +131,22 @@ be upgraded with no downtime at all: two controllers cannot share one JENKINS_HO
 On Linux or macOS (amd64 or arm64):
 
 ```sh
-curl -fsSL https://github.com/keelinfra/jenkins-upgrade-check/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/keelinfra/jenkins-upgrade/releases/latest/download/install.sh | sh
 ```
 
 It downloads the binary for your system from the latest release, checks it against
 the release's `sha256sums.txt`, and installs it in `/usr/local/bin`, or `~/.local/bin`
 when that is not writable. `sh -s -- --dir DIR --version 0.1.0` chooses the place and
-the release. On Windows, download `jenkins-upgrade-check_windows_amd64.exe` from the
-[releases](https://github.com/keelinfra/jenkins-upgrade-check/releases). It is one
+the release. On Windows, download `jenkins-upgrade_windows_amd64.exe` from the
+[releases](https://github.com/keelinfra/jenkins-upgrade/releases). It is one
 static binary with no dependencies; `dry-run` also needs Docker. With Go 1.24 or newer,
-`go install github.com/keelinfra/jenkins-upgrade-check/cmd/jenkins-upgrade-check@latest`
+`go install github.com/keelinfra/jenkins-upgrade/cmd/jenkins-upgrade@latest`
 works too.
+
+> [!NOTE]
+> Until 0.2.0 this was `jenkins-upgrade-check`. The old command keeps working: install.sh
+> turns an old binary it finds next to the new one into a link to it, and the tool says
+> once that it has a new name. Links to the old repository redirect here.
 
 ## Quick start
 
@@ -154,17 +159,17 @@ Jenkins.instance.pluginManager.plugins.sort{it.shortName}.each{println "${it.sho
 Save the output as `plugins.txt`, then:
 
 ```sh
-jenkins-upgrade-check plan --plugins-file plugins.txt --core 2.426.3 --to lts \
+jenkins-upgrade plan --plugins-file plugins.txt --core 2.426.3 --to lts \
   -o plan.md --json plan.json --runbook runbook.md --install deb
-jenkins-upgrade-check dry-run --plan plan.json --home /path/to/jenkins_home -o rehearsal.md   # needs Docker
+jenkins-upgrade dry-run --plan plan.json --home /path/to/jenkins_home -o rehearsal.md   # needs Docker
 ```
 
 Or let it read the controller (GET requests only, see below):
 
 ```sh
 export JENKINS_TOKEN=...   # an API token, ideally of a read-only user
-jenkins-upgrade-check collect --url https://jenkins.example.com --user me -o snapshot.json
-jenkins-upgrade-check plan --snapshot snapshot.json --to lts -o plan.md --json plan.json
+jenkins-upgrade collect --url https://jenkins.example.com --user me -o snapshot.json
+jenkins-upgrade plan --snapshot snapshot.json --to lts -o plan.md --json plan.json
 ```
 
 `collect` also records each agent's OS and Java version, so the plan can say which
@@ -177,8 +182,8 @@ online agent's System Information page, which needs Overall/Administer.
 Not upgrading yet? `check` looks at the plugin list as it is, with no upgrade:
 
 ```sh
-jenkins-upgrade-check check --plugins-file plugins.txt --core 2.426.3 -o check.md
-jenkins-upgrade-check check --snapshot snapshot.json --fail-on security,deprecated   # exits 1, for a CI job
+jenkins-upgrade check --plugins-file plugins.txt --core 2.426.3 -o check.md
+jenkins-upgrade check --snapshot snapshot.json --fail-on security,deprecated   # exits 1, for a CI job
 ```
 
 The report has three parts:
@@ -218,7 +223,7 @@ security warning no release fixes. Corrections and new entries are welcome as pu
   `secret.key` and `secrets/` so credentials still decrypt, are copied into the
   container (no image is built); the container and its work directory are removed
   afterwards unless you pass `--keep`.
-- The probe script writes one file, `jenkins-upgrade-check-probe.json`, into
+- The probe script writes one file, `jenkins-upgrade-probe.json`, into
   JENKINS_HOME. With `--quiet` it also puts Jenkins into quiet mode; nothing else.
 
 </details>
@@ -239,17 +244,17 @@ security warning no release fixes. Corrections and new entries are welcome as pu
 <summary>All commands and flags, and the script behind the matrix</summary>
 
 ```
-jenkins-upgrade-check collect  --url URL --user USER [-o snapshot.json]
-jenkins-upgrade-check check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
-                               [--stale-years N] [--replacements FILE] [--json check.json]
-jenkins-upgrade-check plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
-                               [--runbook runbook.md --install deb|rpm|war|docker]
-jenkins-upgrade-check dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve] [--from VERSION]) [--home DIR]
-jenkins-upgrade-check download --plan plan.json [--step N] --dir DIR
-jenkins-upgrade-check probe    [--quiet]
-jenkins-upgrade-check verify   --before before.json --url URL --user USER [--plan plan.json] [--core VERSION]
-                               [--home JENKINS_HOME] [--log FILE]
-jenkins-upgrade-check resolve  --core VERSION (--plugins-file FILE | --names a,b | --top-plugins CSV --top N)
+jenkins-upgrade collect  --url URL --user USER [-o snapshot.json]
+jenkins-upgrade check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
+                         [--stale-years N] [--replacements FILE] [--json check.json]
+jenkins-upgrade plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
+                         [--runbook runbook.md --install deb|rpm|war|docker]
+jenkins-upgrade dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve] [--from VERSION]) [--home DIR]
+jenkins-upgrade download --plan plan.json [--step N] --dir DIR
+jenkins-upgrade probe    [--quiet]
+jenkins-upgrade verify   --before before.json --url URL --user USER [--plan plan.json] [--core VERSION]
+                         [--home JENKINS_HOME] [--log FILE]
+jenkins-upgrade resolve  --core VERSION (--plugins-file FILE | --names a,b | --top-plugins CSV --top N)
 ```
 
 `hack/experiment.sh` rehearses a typical controller (the most installed plugins
@@ -257,17 +262,17 @@ from the Jenkins usage statistics) going from an older version to the current LT
 once with only the core swapped, and at every stop of the plan. The "Upgrade matrix"
 workflow runs it from the last release of every LTS line since 2.60.3 whenever a new
 LTS is out, and publishes the table to the
-[matrix branch](https://github.com/keelinfra/jenkins-upgrade-check/tree/matrix).
+[matrix branch](https://github.com/keelinfra/jenkins-upgrade/tree/matrix).
 
 </details>
 
 ## Status and get involved
 
-jenkins-upgrade-check is new (0.x): commands and report formats may still change. It gets free
+jenkins-upgrade is new (0.x): commands and report formats may still change. It gets free
 security updates until at least 31 December 2031.
 
 An upgrade that went differently from the matrix, a plugin the rehearsal missed, or a bug in the
-CLI: [open an issue](https://github.com/keelinfra/jenkins-upgrade-check/issues), where the answer
+CLI: [open an issue](https://github.com/keelinfra/jenkins-upgrade/issues), where the answer
 helps the next person too. Pull requests are welcome. Security problems go to
 [SECURITY.md](SECURITY.md).
 

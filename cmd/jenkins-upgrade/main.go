@@ -1,4 +1,7 @@
-// Command jenkins-upgrade-check plans and rehearses a Jenkins upgrade.
+// Command jenkins-upgrade plans and rehearses a Jenkins upgrade.
+//
+// It was called jenkins-upgrade-check until 0.2.0. Run under that name (a copy or
+// symlink install.sh leaves for existing scripts), it works the same and says so once.
 package main
 
 import (
@@ -17,38 +20,41 @@ import (
 	"strings"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/check"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/report"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/runbook"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/snapshot"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/verify"
+	"github.com/keelinfra/jenkins-upgrade/internal/check"
+	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/report"
+	"github.com/keelinfra/jenkins-upgrade/internal/runbook"
+	"github.com/keelinfra/jenkins-upgrade/internal/snapshot"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/verify"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
-	"github.com/keelinfra/jenkins-upgrade-check/replacements"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/replacements"
 )
 
-const tool = "jenkins-upgrade-check"
+const tool = "jenkins-upgrade"
+
+// oldName is what the tool was called until 0.2.0.
+const oldName = "jenkins-upgrade-check"
 
 // Version is set at build time.
 var Version = "dev"
 
-const usage = `jenkins-upgrade-check plans, rehearses and verifies a Jenkins upgrade.
+const usage = `jenkins-upgrade plans, rehearses and verifies a Jenkins upgrade.
 
 Usage:
-  jenkins-upgrade-check collect  --url URL --user USER [-o snapshot.json]
-  jenkins-upgrade-check check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
-  jenkins-upgrade-check plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
-                                 [--runbook runbook.md --install deb|rpm|war|docker]
-  jenkins-upgrade-check dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve]) [--home JENKINS_HOME]
-  jenkins-upgrade-check download --plan plan.json [--step N] --dir DIR
-  jenkins-upgrade-check probe    [--quiet]
-  jenkins-upgrade-check verify   --before before.json --url URL --user USER [--plan plan.json] [--core VERSION]
-                                 [--home JENKINS_HOME] [--log FILE]
-  jenkins-upgrade-check resolve  --core VERSION (--plugins-file FILE | --names a,b | --top-plugins CSV --top N)
-  jenkins-upgrade-check version
+  jenkins-upgrade collect  --url URL --user USER [-o snapshot.json]
+  jenkins-upgrade check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
+  jenkins-upgrade plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
+                           [--runbook runbook.md --install deb|rpm|war|docker]
+  jenkins-upgrade dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve]) [--home JENKINS_HOME]
+  jenkins-upgrade download --plan plan.json [--step N] --dir DIR
+  jenkins-upgrade probe    [--quiet]
+  jenkins-upgrade verify   --before before.json --url URL --user USER [--plan plan.json] [--core VERSION]
+                           [--home JENKINS_HOME] [--log FILE]
+  jenkins-upgrade resolve  --core VERSION (--plugins-file FILE | --names a,b | --top-plugins CSV --top N)
+  jenkins-upgrade version
 
 collect   reads a controller with GET requests only: core version, plugins, agents, jobs.
 check     looks at the plugins as they are today, with no upgrade: security warnings
@@ -69,11 +75,21 @@ verify    compares the upgraded controller with the snapshot from before and say
           GO or ROLL BACK, and why (exit 0 or 1).
 resolve   prints a consistent plugin set for a core version (plugins.txt format).
 
-Run "jenkins-upgrade-check COMMAND -h" for the flags of one command.
+Run "jenkins-upgrade COMMAND -h" for the flags of one command.
 `
 
 func main() {
+	if renamed(os.Args[0]) {
+		fmt.Fprintf(os.Stderr, "note: %s is now called %s; the old name keeps working, but use the new one in scripts\n", oldName, tool)
+	}
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, os.Getenv))
+}
+
+// renamed reports whether the program was started under its old name.
+func renamed(argv0 string) bool {
+	base := argv0[strings.LastIndexAny(argv0, `/\`)+1:]
+	base = strings.TrimSuffix(base, ".exe")
+	return base == oldName || strings.HasPrefix(base, oldName+"_")
 }
 
 // env is where a command writes and how it reads the environment.
@@ -555,9 +571,15 @@ func (e *env) cmdVerify(ctx context.Context, args []string) (int, error) {
 	}
 	if *home != "" {
 		pr, err := dryrun.ReadProbe(filepath.Join(*home, dryrun.ProbeFile))
+		if errors.Is(err, os.ErrNotExist) {
+			// A probe installed by a release from before the rename writes the old file name.
+			if old, oerr := dryrun.ReadProbe(filepath.Join(*home, dryrun.OldProbeFile)); oerr == nil {
+				pr, err = old, nil
+			}
+		}
 		switch {
 		case err != nil:
-			fmt.Fprintf(e.stderr, "note: no probe record in %s (%v); install it with: jenkins-upgrade-check probe --quiet > %s\n", *home, err, filepath.Join(*home, "init.groovy.d", "zz-jenkins-upgrade-check.groovy"))
+			fmt.Fprintf(e.stderr, "note: no probe record in %s (%v); install it with: jenkins-upgrade probe --quiet > %s\n", *home, err, filepath.Join(*home, "init.groovy.d", "zz-jenkins-upgrade.groovy"))
 		case in.Core != "" && pr.Version != in.Core:
 			fmt.Fprintf(e.stderr, "note: the probe record is from Jenkins %s, not %s; ignoring it\n", pr.Version, in.Core)
 		default:

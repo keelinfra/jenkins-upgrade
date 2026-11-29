@@ -5,12 +5,12 @@ import (
 	"io"
 	"strings"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/check"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/internal/check"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
 )
 
 // ReplacementsURL is the replacement list as published.
-const ReplacementsURL = "https://github.com/keelinfra/jenkins-upgrade-check/blob/main/replacements/replacements.json"
+const ReplacementsURL = "https://github.com/keelinfra/jenkins-upgrade/blob/main/replacements/replacements.json"
 
 // Check writes the plugin check as Markdown.
 func Check(w io.Writer, r *check.Report, replacements int) error {
@@ -55,7 +55,7 @@ func Check(w io.Writer, r *check.Report, replacements int) error {
 		for _, w := range r.CoreWarnings {
 			fmt.Fprintf(b, "- [%s](%s): %s\n", w.ID, w.URL, w.Message)
 		}
-		b.WriteString("\nOnly a core upgrade fixes these: `jenkins-upgrade-check plan` works out the path.\n\n")
+		b.WriteString("\nOnly a core upgrade fixes these: `jenkins-upgrade plan` works out the path.\n\n")
 	}
 
 	section := func(title, intro string, kinds []string, why bool) {
@@ -107,7 +107,7 @@ func Check(w io.Writer, r *check.Report, replacements int) error {
 		uc += " (generated " + r.UpdateCenter + ")"
 	}
 	fmt.Fprintf(b, "Data: %s and the [replacement list](%s) (%s, each with its source). ", uc, ReplacementsURL, words.Count(replacements, "plugin"))
-	b.WriteString("Health scores are from plugin-health.jenkins.io. To upgrade the core, start with `jenkins-upgrade-check plan`.\n")
+	b.WriteString("Health scores are from plugin-health.jenkins.io. To upgrade the core, start with `jenkins-upgrade plan`.\n")
 	_, err := io.WriteString(w, b.String())
 	return err
 }

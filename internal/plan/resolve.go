@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 )
 
 // Pick is one plugin at one version.

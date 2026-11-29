@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 )
 
 // Download fetches what it can, checks every checksum, retries what may be

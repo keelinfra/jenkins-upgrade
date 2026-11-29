@@ -1,4 +1,4 @@
-// Written by jenkins-upgrade-check into the rehearsal container only. It
+// Written by jenkins-upgrade into the rehearsal container only. It
 // records what this Jenkins loaded and what it could not, in a JSON file the
 // tool reads back with "docker cp". It changes nothing.
 import groovy.json.JsonOutput
@@ -66,7 +66,7 @@ def collect = { boolean done ->
         errors << t.toString()
     }
     out.probeErrors = errors
-    def f = new File(instance().rootDir, 'jenkins-upgrade-check-probe.json')
+    def f = new File(instance().rootDir, 'jenkins-upgrade-probe.json')
     def tmp = new File(f.path + '.tmp')
     tmp.text = JsonOutput.toJson(out)
     tmp.renameTo(f)
@@ -92,7 +92,7 @@ def asSystem = { Closure body ->
 // Write once now, in case Jenkins never finishes starting, and again once
 // it has.
 asSystem { collect(false) }
-Thread.start('jenkins-upgrade-check-probe') {
+Thread.start('jenkins-upgrade-probe') {
     def deadline = System.currentTimeMillis() + 30 * 60 * 1000
     while (instance().initLevel != InitMilestone.COMPLETED && System.currentTimeMillis() < deadline) {
         sleep(500)

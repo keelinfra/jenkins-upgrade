@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
 )
 
 // Snapshot is one controller.

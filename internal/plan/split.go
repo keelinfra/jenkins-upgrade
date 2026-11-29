@@ -1,8 +1,8 @@
 package plan
 
 import (
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 )
 
 // split is a plugin Jenkins split out of core: core's

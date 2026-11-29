@@ -21,7 +21,7 @@
 # most installed plugins, configured by seed.groovy, with one inbound agent,
 # and runs every job once before the upgrade. Runs as root, as the runbook
 # says (sudo -E env "PATH=$PATH" hack/e2e/run.sh ...); needs Docker with
-# compose, curl, jq and jenkins-upgrade-check on PATH; takes over the
+# compose, curl, jq and jenkins-upgrade on PATH; takes over the
 # container names jenkins and agent1, the volume jenkins_home and port 8080.
 set -euo pipefail
 
@@ -164,9 +164,9 @@ cp "$here/compose.yaml" compose.yaml
 echo "JENKINS_IMAGE=$from_image" >.env
 
 curl -fsSL "https://raw.githubusercontent.com/jenkins-infra/infra-statistics/gh-pages/jenkins-stats/svg/202603-top-plugins1000.csv" -o top.csv
-jenkins-upgrade-check resolve --core "$from" --top-plugins top.csv --top "$top" -o top.txt
+jenkins-upgrade resolve --core "$from" --top-plugins top.csv --top "$top" -o top.txt
 names=$( (cut -d: -f1 top.txt && tr , '\n' <<<"$seed_plugins") | sort -u | paste -sd,)
-jenkins-upgrade-check resolve --core "$from" --names "$names" -o plugins.txt
+jenkins-upgrade resolve --core "$from" --names "$names" -o plugins.txt
 mkdir -p plugins
 tr : ' ' <plugins.txt | xargs -P 8 -n 2 sh -c 'curl -fsSL --retry 3 -o "plugins/$0.jpi" "https://updates.jenkins.io/download/plugins/$0/$1/$0.hpi" || { echo "could not download $0 $1" >&2; exit 1; }'
 
@@ -200,8 +200,8 @@ log "$(list_jobs | wc -l) jobs, $(wc -l <builds-before.txt) builds before the up
 
 # --- What the administrator does -----------------------------------------
 export JENKINS_URL=$url JENKINS_USER=admin JENKINS_TOKEN=$TOKEN
-jenkins-upgrade-check collect -o snapshot.json
-jenkins-upgrade-check plan --snapshot snapshot.json --to "$to" -o plan.md --json plan.json --runbook runbook.md --install docker
+jenkins-upgrade collect -o snapshot.json
+jenkins-upgrade plan --snapshot snapshot.json --to "$to" -o plan.md --json plan.json --runbook runbook.md --install docker
 target=$(jq -r .to plan.json)
 hops=$(jq -r '[.steps[] | select(.upgrade) | .core] | join(" → ")' plan.json)
 first_hop=$(jq -r '[.steps[] | select(.upgrade) | .core][0]' plan.json)
@@ -227,21 +227,21 @@ awk -v dir=blocks '
 # verify and dry-run report through their exit code; the runbook's reader
 # acts on it, so the driver records it instead of stopping.
 verdict=""
-jenkins-upgrade-check() {
+jenkins-upgrade() {
   local rc=0
   case $1 in
   verify)
-    command jenkins-upgrade-check "$@" || rc=$?
+    command jenkins-upgrade "$@" || rc=$?
     case $rc in 0) verdict=GO ;; 1) verdict="ROLL BACK" ;; *) return $rc ;; esac
     log "verify: $verdict"
     ;;
   dry-run)
-    command jenkins-upgrade-check "$@" || rc=$?
+    command jenkins-upgrade "$@" || rc=$?
     [ $rc -le 1 ] || return $rc
     log "rehearsal: $([ $rc -eq 0 ] && echo clean || echo 'found problems')"
     [ $rc -eq 0 ] || [ "$scenario" != go ] || fail "the rehearsal of the plan was not clean"
     ;;
-  *) command jenkins-upgrade-check "$@" ;;
+  *) command jenkins-upgrade "$@" ;;
   esac
 }
 

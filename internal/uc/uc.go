@@ -20,7 +20,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 )
 
 // Dependency is one plugin another plugin needs.

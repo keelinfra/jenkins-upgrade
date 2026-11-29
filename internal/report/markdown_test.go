@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/verify"
+	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/verify"
 )
 
 func TestPlanReport(t *testing.T) {
@@ -75,7 +75,7 @@ func lacks(t *testing.T, out string, unwanted ...string) {
 // offline agents and each reason a plugin needs a decision.
 func TestPlanReportAllSections(t *testing.T) {
 	p := &plan.Plan{
-		Source: "https://ci.example.com", Tool: "jenkins-upgrade-check", ToolVersion: "1.0",
+		Source: "https://ci.example.com", Tool: "jenkins-upgrade", ToolVersion: "1.0",
 		GeneratedAt: time.Date(2026, 10, 1, 12, 30, 0, 0, time.UTC),
 		From:        "2.479.3", To: "2.492.3", JavaFrom: []int{17, 21}, JavaTo: []int{17, 21}, ControllerJava: "17.0.9",
 		Steps: []plan.Step{
@@ -103,7 +103,7 @@ func TestPlanReportAllSections(t *testing.T) {
 	}
 	out := b.String()
 	contains(t, out,
-		"Source: https://ci.example.com · generated 2026-10-01 12:30 UTC by jenkins-upgrade-check 1.0",
+		"Source: https://ci.example.com · generated 2026-10-01 12:30 UTC by jenkins-upgrade 1.0",
 		"**1 core upgrade**, 5 plugins: 2 to upgrade, 0 new dependencies; 1 with security warnings today, 1 still with warnings after the upgrade, 2 deprecated, 1 no longer distributed, 1 not from the update center, 1 dependency problem, 1 agent that cannot follow.",
 		"Jenkins 2.479.3 runs on Java 17, 21; Jenkins 2.492.3 runs on Java 17, 21. The controller runs Java 17.0.9.",
 		"## Security warnings for the running core\n\n- [SECURITY-3501](https://www.jenkins.io/security/advisory/2024-10-02/): Exposure of secrets\n",
