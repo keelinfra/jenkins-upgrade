@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/snapshot"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/snapshot"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
 )
 
 func fixtures(t *testing.T) (*uc.Releases, *uc.UpdateCenter) {

@@ -381,7 +381,7 @@ func TestCollectAgentsUnreadable(t *testing.T) {
 func TestAgentLog(t *testing.T) {
 	long := strings.Repeat("x", 300<<10) + "\nSEVERE: the end"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ua := r.Header.Get("User-Agent"); ua != "jenkins-upgrade-check/1.0" {
+		if ua := r.Header.Get("User-Agent"); ua != "jenkins-upgrade/1.0" {
 			t.Errorf("User-Agent = %q", ua)
 		}
 		switch r.URL.Path {
@@ -398,7 +398,7 @@ func TestAgentLog(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	c := &Collector{URL: srv.URL, Tool: "jenkins-upgrade-check", ToolVersion: "1.0"}
+	c := &Collector{URL: srv.URL, Tool: "jenkins-upgrade", ToolVersion: "1.0"}
 	got, err := c.AgentLog(context.Background(), "linux 1")
 	if err != nil {
 		t.Fatal(err)
@@ -447,7 +447,7 @@ func TestSystemPropertiesFirstWins(t *testing.T) {
 func TestWriteAndRead(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "snapshot.json")
-	s := &Snapshot{Tool: "jenkins-upgrade-check", Core: "2.462.3", CollectedAt: time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC),
+	s := &Snapshot{Tool: "jenkins-upgrade", Core: "2.462.3", CollectedAt: time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC),
 		Plugins: []Plugin{{Name: "git", Version: "5.2.1", Enabled: true, Active: true}, {Name: "ant", Version: "1.0"}},
 		Agents:  []Agent{{Name: "a1", Java: "17.0.9"}}}
 	if err := s.Write(p); err != nil {

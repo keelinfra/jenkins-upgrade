@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 )
 
 func TestParseLog(t *testing.T) {
@@ -333,7 +333,7 @@ func TestResultOK(t *testing.T) {
 
 func TestProbeScript(t *testing.T) {
 	plain := ProbeScript(false)
-	if !bytes.HasPrefix(plain, []byte("// Written by jenkins-upgrade-check")) || !bytes.Contains(plain, []byte(ProbeFile)) {
+	if !bytes.HasPrefix(plain, []byte("// Written by jenkins-upgrade")) || !bytes.Contains(plain, []byte(ProbeFile)) {
 		t.Errorf("probe script starts %q", plain[:40])
 	}
 	quiet := string(ProbeScript(true))

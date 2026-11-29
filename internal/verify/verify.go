@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/snapshot"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/snapshot"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
 )
 
 // Verdicts.

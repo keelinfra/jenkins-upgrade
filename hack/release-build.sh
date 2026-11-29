@@ -8,7 +8,7 @@ set -eu
 
 version=${1:?usage: hack/release-build.sh VERSION}
 echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like 0.1.0, not $version" >&2; exit 2; }
-name=jenkins-upgrade-check
+name=jenkins-upgrade
 module=$(go list -m)
 
 rm -rf dist

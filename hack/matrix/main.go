@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 )
 
 const (
@@ -461,14 +461,14 @@ func (m *Matrix) Markdown() string {
 		month = t.Format("January 2006")
 	}
 	fmt.Fprintf(b, "# Upgrading every Jenkins LTS line to %s\n\n", m.To)
-	fmt.Fprintf(b, "Rehearsed %s with [jenkins-upgrade-check](https://github.com/keelinfra/jenkins-upgrade-check). "+
+	fmt.Fprintf(b, "Rehearsed %s with [jenkins-upgrade](https://github.com/keelinfra/jenkins-upgrade). "+
 		"Each row is a controller on the last release of an LTS line with the most installed plugins "+
 		"(Jenkins usage statistics, %s), each at the newest release that line can load. "+
 		"Every rehearsal starts Jenkins in a container with no network and records which plugins fail to load.\n\n",
 		m.Generated.Format("2006-01-02"), month)
 	b.WriteString("- **As it is**: the starting controller itself.\n")
 	fmt.Fprintf(b, "- **Core only**: the same plugin files on %s, as when only the war, the package or the image is replaced.\n", m.To)
-	b.WriteString("- **Planned**: the path `jenkins-upgrade-check plan` gives, which switches Java where no Java runs both versions, " +
+	b.WriteString("- **Planned**: the path `jenkins-upgrade plan` gives, which switches Java where no Java runs both versions, " +
 		"with the plugin versions it computes for each stop. Every stop is rehearsed; the cell shows the first that does not load cleanly.\n")
 	fmt.Fprintf(b, "- **Controllers**: share of the %d controllers that reported usage in %s running a release of that line.\n\n", m.Controllers, month)
 
@@ -526,7 +526,7 @@ func (m *Matrix) Markdown() string {
 	b.WriteString("## Limits\n\n")
 	b.WriteString("- Plugins are at the newest release each line can load. A controller whose plugins are older than that has more to change, not less.\n")
 	b.WriteString("- There is no real configuration and no network: what plugins do with jobs, credentials and outside systems is not exercised. " +
-		"`jenkins-upgrade-check dry-run --home` rehearses your own configuration.\n")
+		"`jenkins-upgrade dry-run --home` rehearses your own configuration.\n")
 	b.WriteString("- Core only is rehearsed as an upgrade with no update center, as on a controller in a closed network. " +
 		"Jenkins 2.574 and 2.577 stopped carrying the plugins split out of core (sshd, javax-mail-api, instance-identity and others) in the war, " +
 		"so from 2.580.1 on such a controller no longer gets them on upgrade; one that reaches the update center may fetch some of them itself. " +

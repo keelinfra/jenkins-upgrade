@@ -19,7 +19,7 @@ from=$1
 to=${2:-lts}
 top=${3:-100}
 month=${4:-$(go run ./hack/matrix month)}
-bin=${BIN:-./jenkins-upgrade-check}
+bin=${BIN:-./jenkins-upgrade}
 out=results/$from-top$top
 mkdir -p "$out"
 

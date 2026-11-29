@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/check"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/check"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 )
 
 func TestCheckReport(t *testing.T) {
@@ -14,7 +14,7 @@ func TestCheckReport(t *testing.T) {
 		Action: "move to Pipeline Graph View (pipeline-graph-view), then remove it.", Source: "https://github.com/jenkinsci/blueocean-plugin#blue-ocean-status"}
 	h := 40
 	r := &check.Report{
-		Tool: "jenkins-upgrade-check", ToolVersion: "1.0", GeneratedAt: time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC),
+		Tool: "jenkins-upgrade", ToolVersion: "1.0", GeneratedAt: time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC),
 		Source: "plugins.txt", Core: "2.426.3", UpdateCenter: "2026-11-29T10:00:00Z", StaleYears: 2,
 		CoreWarnings: []plan.WarningRef{{ID: "core-2_444", URL: "https://adv/core", Message: "Jetty"}},
 		Plugins: []check.Plugin{
@@ -49,7 +49,7 @@ func TestCheckReport(t *testing.T) {
 		"| docker-workflow | 580 | [up for adoption](https://www.jenkins.io/doc/developer/plugin-governance/adopt-a-plugin/) |",
 		"| weak | 1.0 | – | 40 | – |",
 		"| blueocean-display-url | 2.4.3 | – | – | 2025-03-03 |",
-		"(generated 2026-11-29T10:00:00Z) and the [replacement list](https://github.com/keelinfra/jenkins-upgrade-check/blob/main/replacements/replacements.json) (50 plugins, each with its source)",
+		"(generated 2026-11-29T10:00:00Z) and the [replacement list](https://github.com/keelinfra/jenkins-upgrade/blob/main/replacements/replacements.json) (50 plugins, each with its source)",
 	)
 	if strings.Contains(out, "pricing") {
 		t.Error("the check report links no pricing page")

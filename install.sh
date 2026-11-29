@@ -1,8 +1,8 @@
 #!/bin/sh
-# Installs jenkins-upgrade-check: downloads the binary for this OS and CPU from a GitHub
+# Installs jenkins-upgrade: downloads the binary for this OS and CPU from a GitHub
 # release, checks it against the release's sha256sums.txt, and installs it.
 #
-#   curl -fsSL https://github.com/keelinfra/jenkins-upgrade-check/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/keelinfra/jenkins-upgrade/releases/latest/download/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --dir ~/bin --version 0.1.0
 #
 # Options:
@@ -10,19 +10,23 @@
 #   --dir DIR     where to install (default: /usr/local/bin when writable, else ~/.local/bin)
 #   --base URL    take the release files from URL/<file> instead of GitHub, e.g. a mirror
 #
-# Linux and macOS, amd64 and arm64. On Windows, download jenkins-upgrade-check_windows_amd64.exe
+# Linux and macOS, amd64 and arm64. On Windows, download jenkins-upgrade_windows_amd64.exe
 # from the release page. Nothing is installed unless the checksum matches.
+#
+# Until 0.2.0 the tool was called jenkins-upgrade-check. If DIR still has a binary by that
+# name, it is replaced with a link to jenkins-upgrade, so scripts that call it keep working.
 set -eu
 
-REPO=https://github.com/keelinfra/jenkins-upgrade-check
-NAME=jenkins-upgrade-check
+REPO=https://github.com/keelinfra/jenkins-upgrade
+NAME=jenkins-upgrade
+OLD_NAME=jenkins-upgrade-check
 VERSION='' DIR='' BASE=''
 while [ $# -gt 0 ]; do
     case $1 in
         --version) VERSION=${2#v}; shift 2 ;;
         --dir) DIR=$2; shift 2 ;;
         --base) BASE=${2%/}; shift 2 ;;
-        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "$NAME: unknown option $1 (see --help)" >&2; exit 2 ;;
     esac
 done
@@ -42,6 +46,9 @@ case $(uname -m) in
     *) die "no build for $(uname -m); download one from $REPO/releases" ;;
 esac
 asset=${NAME}_${os}_$arch
+case $VERSION in
+    0.0.*|0.1.*) asset=${OLD_NAME}_${os}_$arch ;; # released before the rename
+esac
 
 if [ -z "$BASE" ]; then
     if [ -n "$VERSION" ]; then BASE=$REPO/releases/download/v$VERSION
@@ -83,6 +90,11 @@ chmod 755 "$new"
 version=$("$new" version) || { rm -f "$new"; die "the downloaded $asset does not run here"; }
 mv "$new" "$DIR/$NAME"
 say "installed $version as $DIR/$NAME"
+if [ -e "$DIR/$OLD_NAME" ] || [ -L "$DIR/$OLD_NAME" ]; then
+    ln -sf "$NAME" "$DIR/.$OLD_NAME.new"
+    mv -f "$DIR/.$OLD_NAME.new" "$DIR/$OLD_NAME"
+    say "$DIR/$OLD_NAME (the old name) now links to $NAME, so scripts that call it keep working"
+fi
 case :$PATH: in
     *:"$DIR":*) ;;
     *) say "$DIR is not on your PATH; add it, or run $DIR/$NAME" ;;

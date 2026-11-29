@@ -20,7 +20,7 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
       - run: go test ./...
-      - run: go build ./cmd/jenkins-upgrade-check
+      - run: go build ./cmd/jenkins-upgrade
       - name: Release build and install.sh
         run: |
           shellcheck -s sh install.sh hack/release-build.sh hack/test-install.sh

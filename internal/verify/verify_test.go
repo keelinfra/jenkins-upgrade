@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/snapshot"
+	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/snapshot"
 )
 
 func before() *snapshot.Snapshot {

@@ -20,7 +20,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
 )
 
 // Collector reads a live controller. It only ever sends GET requests: the

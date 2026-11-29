@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 )
 
 func testPlan() *plan.Plan {
@@ -38,7 +38,7 @@ func TestDeb(t *testing.T) {
 		"Install Java 17 and 21",
 		`JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`,
 		"api -X POST \"$JENKINS_URL/quietDown\"",
-		"jenkins-upgrade-check probe --quiet",
+		"jenkins-upgrade probe --quiet",
 		"--core 2.541.3",
 		"--core 2.580.1",
 		"## Roll back",

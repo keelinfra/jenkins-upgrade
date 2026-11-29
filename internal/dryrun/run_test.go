@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 )
 
 // fakeDockerScript stands in for the docker CLI. It records each call in
@@ -59,7 +59,7 @@ cp)
 	: > "$d/probe-read"
 	if [ -f "$d/probe.$n.json" ]; then cp "$d/probe.$n.json" "$3"; exit 0; fi
 	if [ -f "$d/probe.json" ]; then cp "$d/probe.json" "$3"; exit 0; fi
-	echo "Error response from daemon: Could not find the file /var/jenkins_home/jenkins-upgrade-check-probe.json in container" >&2
+	echo "Error response from daemon: Could not find the file /var/jenkins_home/jenkins-upgrade-probe.json in container" >&2
 	exit 1 ;;
 start)
 	if [ -f "$d/start.fail" ]; then cat "$d/start.fail" >&2; exit 1; fi ;;
@@ -338,7 +338,7 @@ func TestRunWithHome(t *testing.T) {
 
 	// What went into the container.
 	ref := d.refTar()
-	for _, name := range []string{"ref/", "ref/plugins/good.jpi", "ref/init.groovy.d/zz-jenkins-upgrade-check-probe.groovy", "ref/config.xml",
+	for _, name := range []string{"ref/", "ref/plugins/good.jpi", "ref/init.groovy.d/zz-jenkins-upgrade-probe.groovy", "ref/config.xml",
 		"ref/jobs/app/config.xml", "ref/secrets/master.key", "ref/jenkins.model.Jenkins.yaml", "ref/casc_configs/jenkins.yaml", "ref/" + lastExecVersion} {
 		h, ok := ref[name]
 		if !ok {

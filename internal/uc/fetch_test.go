@@ -103,7 +103,7 @@ func TestOpenCache(t *testing.T) {
 		mu.Lock()
 		paths = append(paths, r.URL.Path)
 		mu.Unlock()
-		if ua := r.Header.Get("User-Agent"); ua != "jenkins-upgrade-check/1.2.3" {
+		if ua := r.Header.Get("User-Agent"); ua != "jenkins-upgrade/1.2.3" {
 			t.Errorf("User-Agent = %q", ua)
 		}
 		switch r.URL.Path {
@@ -117,7 +117,7 @@ func TestOpenCache(t *testing.T) {
 	}))
 	defer srv.Close()
 	cache := filepath.Join(t.TempDir(), "cache")
-	s := &Source{Base: srv.URL, CacheDir: cache, MaxAge: time.Hour, Client: srv.Client(), UserAgent: "jenkins-upgrade-check/1.2.3"}
+	s := &Source{Base: srv.URL, CacheDir: cache, MaxAge: time.Hour, Client: srv.Client(), UserAgent: "jenkins-upgrade/1.2.3"}
 	for i := 0; i < 2; i++ {
 		u, err := s.UpdateCenter(context.Background())
 		if err != nil {

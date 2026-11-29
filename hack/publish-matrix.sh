@@ -26,7 +26,7 @@ cp -R "$src"/. "$to"/
   echo "# Jenkins upgrade matrix"
   echo
   echo "Every Jenkins LTS line, upgraded to a later release in a rehearsal by"
-  echo "[jenkins-upgrade-check](https://github.com/keelinfra/jenkins-upgrade-check)."
+  echo "[jenkins-upgrade](https://github.com/keelinfra/jenkins-upgrade)."
   echo "One table per target version, newest first:"
   echo
   for d in $(find . -maxdepth 1 -type d -name '2.*' | sed 's|^\./||' | sort -t. -k2,2nr -k3,3nr); do

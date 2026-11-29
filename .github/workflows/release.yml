@@ -56,24 +56,24 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: jenkins-upgrade-check-${{ inputs.version }}
+          name: jenkins-upgrade-${{ inputs.version }}
           path: dist/
 
       # Anyone can check a binary came unmodified from this workflow:
-      #   gh attestation verify jenkins-upgrade-check_linux_amd64 --repo keelinfra/jenkins-upgrade-check
+      #   gh attestation verify jenkins-upgrade_linux_amd64 --repo keelinfra/jenkins-upgrade
       # GitHub signs attestations for private repositories only on Enterprise Cloud.
       - name: Attest build provenance
         if: ${{ !inputs.dry_run && !github.event.repository.private }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/jenkins-upgrade-check_*
+          subject-path: dist/jenkins-upgrade_*
 
       - name: Attest SBOM
         if: ${{ !inputs.dry_run && !github.event.repository.private }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: dist/jenkins-upgrade-check_*
-          sbom-path: dist/jenkins-upgrade-check.cdx.json
+          subject-path: dist/jenkins-upgrade_*
+          sbom-path: dist/jenkins-upgrade.cdx.json
 
       - name: Publish release
         if: ${{ !inputs.dry_run }}
@@ -81,9 +81,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PRIVATE: ${{ github.event.repository.private }}
         run: |
-          attest="Check a binary came unmodified from this repository's release workflow: \`gh attestation verify jenkins-upgrade-check_linux_amd64 --repo $GITHUB_REPOSITORY\`."
+          attest="Check a binary came unmodified from this repository's release workflow: \`gh attestation verify jenkins-upgrade_linux_amd64 --repo $GITHUB_REPOSITORY\`."
           [ "$PRIVATE" != true ] || attest=""
-          go_version=$(jq -r '.components[] | select(.name == "stdlib") | .version' dist/jenkins-upgrade-check.cdx.json)
+          go_version=$(jq -r '.components[] | select(.name == "stdlib") | .version' dist/jenkins-upgrade.cdx.json)
           notes="Built from ${GITHUB_SHA::7} with Go $go_version.
 
           Install on Linux or macOS (amd64, arm64); it checks the download against sha256sums.txt:
@@ -92,14 +92,14 @@ jobs:
           curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/install.sh | sh -s -- --version $VERSION
           \`\`\`
 
-          On Windows, download jenkins-upgrade-check_windows_amd64.exe. SBOM (CycloneDX): jenkins-upgrade-check.cdx.json.
+          On Windows, download jenkins-upgrade_windows_amd64.exe. SBOM (CycloneDX): jenkins-upgrade.cdx.json.
           $attest
           Security support: [SECURITY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/SECURITY.md)."
           git tag "v$VERSION" && git push origin "refs/tags/v$VERSION"
-          gh release create "v$VERSION" dist/* --title "jenkins-upgrade-check $VERSION" --notes "$notes"
+          gh release create "v$VERSION" dist/* --title "jenkins-upgrade $VERSION" --notes "$notes"
 
       - name: Install from the published release
         if: ${{ !inputs.dry_run && !github.event.repository.private }}
         run: |
           curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/install.sh" | sh -s -- --dir "$RUNNER_TEMP/bin"
-          test "$("$RUNNER_TEMP/bin/jenkins-upgrade-check" version)" = "jenkins-upgrade-check $VERSION"
+          test "$("$RUNNER_TEMP/bin/jenkins-upgrade" version)" = "jenkins-upgrade $VERSION"

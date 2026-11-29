@@ -1,5 +1,5 @@
 {
-  "about": "What to move to when a Jenkins plugin is deprecated or no longer distributed. Every entry says what its source says, and links it. jenkins-upgrade-check check reads this file; anyone may use it (Apache-2.0).",
+  "about": "What to move to when a Jenkins plugin is deprecated or no longer distributed. Every entry says what its source says, and links it. jenkins-upgrade check reads this file; anyone may use it (Apache-2.0).",
   "entries": [
     {
       "plugins": ["blueocean", "blueocean-bitbucket-pipeline", "blueocean-commons", "blueocean-config", "blueocean-core-js", "blueocean-dashboard", "blueocean-events", "blueocean-executor-info", "blueocean-git-pipeline", "blueocean-github-pipeline", "blueocean-i18n", "blueocean-jira", "blueocean-jwt", "blueocean-personalization", "blueocean-pipeline-api-impl", "blueocean-pipeline-editor", "blueocean-pipeline-scm-api", "blueocean-rest", "blueocean-rest-impl", "blueocean-web", "jenkins-design-language"],

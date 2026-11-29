@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/snapshot"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/verify"
+	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/snapshot"
+	"github.com/keelinfra/jenkins-upgrade/internal/verify"
 )
 
 // ucDir holds update-center.actual.json and plugin-versions.json for
@@ -25,7 +25,7 @@ const ucDir = "../../internal/plan/testdata"
 
 // TestMain keeps the default cache directory out of the user's home.
 func TestMain(m *testing.M) {
-	tmp, err := os.MkdirTemp("", "juc-cmd-test-")
+	tmp, err := os.MkdirTemp("", "jenkins-upgrade-cmd-test-")
 	if err != nil {
 		panic(err)
 	}
@@ -107,21 +107,21 @@ func writeJSONFile(t *testing.T, path string, v any) string {
 func TestUsage(t *testing.T) {
 	r := cli(nil)
 	r.wantCode(t, 2)
-	contains(t, "stderr", r.stderr, "Usage:\n  jenkins-upgrade-check collect")
+	contains(t, "stderr", r.stderr, "Usage:\n  jenkins-upgrade collect")
 
 	for _, arg := range []string{"help", "-h", "--help"} {
 		r = cli(nil, arg)
 		r.wantCode(t, 0)
-		contains(t, "stdout", r.stdout, "Run \"jenkins-upgrade-check COMMAND -h\" for the flags of one command.")
+		contains(t, "stdout", r.stdout, "Run \"jenkins-upgrade COMMAND -h\" for the flags of one command.")
 	}
 	for _, arg := range []string{"version", "--version"} {
-		if r = cli(nil, arg); r.code != 0 || r.stdout != "jenkins-upgrade-check dev\n" {
+		if r = cli(nil, arg); r.code != 0 || r.stdout != "jenkins-upgrade dev\n" {
 			t.Errorf("%s: %+v", arg, r)
 		}
 	}
 	r = cli(nil, "upgrade")
 	r.wantCode(t, 2)
-	if !strings.HasPrefix(r.stderr, "unknown command \"upgrade\"\n\njenkins-upgrade-check plans, rehearses and verifies a Jenkins upgrade.\n") {
+	if !strings.HasPrefix(r.stderr, "unknown command \"upgrade\"\n\njenkins-upgrade plans, rehearses and verifies a Jenkins upgrade.\n") {
 		t.Errorf("stderr = %q", r.stderr)
 	}
 
@@ -196,7 +196,7 @@ func TestCollect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Core != "2.462.3" || s.Source != srv.URL || s.Tool != "jenkins-upgrade-check" || len(s.Plugins) != 1 || s.Items[0] != "app" {
+	if s.Core != "2.462.3" || s.Source != srv.URL || s.Tool != "jenkins-upgrade" || len(s.Plugins) != 1 || s.Items[0] != "app" {
 		t.Errorf("snapshot = %+v", s)
 	}
 
@@ -230,7 +230,7 @@ func TestPlan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Tool != "jenkins-upgrade-check" || p.ToolVersion != "dev" || p.From != "2.346.3" || p.To != "2.555.1" || len(p.Steps) != 3 {
+	if p.Tool != "jenkins-upgrade" || p.ToolVersion != "dev" || p.From != "2.346.3" || p.To != "2.555.1" || len(p.Steps) != 3 {
 		t.Errorf("plan = %+v", p)
 	}
 
@@ -271,7 +271,7 @@ func TestCheck(t *testing.T) {
 	if err := json.Unmarshal([]byte(read(t, jsonOut)), &rep); err != nil {
 		t.Fatal(err)
 	}
-	if rep.Tool != "jenkins-upgrade-check" || rep.Core != "2.462.3" || rep.Summary.Kinds["no-fix"] != 1 || rep.Summary.Kinds["security"] != 1 || rep.Summary.Kinds["not-distributed"] != 1 {
+	if rep.Tool != "jenkins-upgrade" || rep.Core != "2.462.3" || rep.Summary.Kinds["no-fix"] != 1 || rep.Summary.Kinds["security"] != 1 || rep.Summary.Kinds["not-distributed"] != 1 {
 		t.Errorf("json = %+v", rep)
 	}
 
@@ -315,7 +315,7 @@ func TestPlanFromNetwork(t *testing.T) {
 		"/current/update-center.actual.json": read(t, filepath.Join(ucDir, "update-center.actual.json")),
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if ua := r.Header.Get("User-Agent"); ua != "jenkins-upgrade-check/dev" {
+		if ua := r.Header.Get("User-Agent"); ua != "jenkins-upgrade/dev" {
 			t.Errorf("User-Agent = %q", ua)
 		}
 		b, ok := files[r.URL.Path]
@@ -680,7 +680,36 @@ func TestVerifyGo(t *testing.T) {
 	empty := t.TempDir()
 	r = cli(withURL(srv.URL), "verify", "--before", before(t), "--home", empty)
 	r.wantCode(t, 0)
-	contains(t, "stderr", r.stderr, "note: no probe record in "+empty+" (", "); install it with: jenkins-upgrade-check probe --quiet > "+filepath.Join(empty, "init.groovy.d", "zz-jenkins-upgrade-check.groovy"))
+	contains(t, "stderr", r.stderr, "note: no probe record in "+empty+" (", "); install it with: jenkins-upgrade probe --quiet > "+filepath.Join(empty, "init.groovy.d", "zz-jenkins-upgrade.groovy"))
+
+	// A probe installed by a release from before the rename wrote the old file name.
+	old := t.TempDir()
+	write(t, filepath.Join(old, dryrun.OldProbeFile), `{"completed":true,"version":"2.555.1","monitors":[{"id":"x","name":"Builds run as SYSTEM"}]}`)
+	r = cli(withURL(srv.URL), "verify", "--before", before(t), "--core", "2.555.1", "--home", old)
+	r.wantCode(t, 0)
+	if r.stderr != "GO\n" {
+		t.Errorf("old probe file: stderr = %q", r.stderr)
+	}
+	contains(t, "report", r.stdout, "- Builds run as SYSTEM")
+}
+
+// Started under the name it had before 0.2.0 (a symlink install.sh leaves, or a
+// downloaded release asset), the tool notices; under any other name it does not.
+func TestRenamed(t *testing.T) {
+	for argv0, want := range map[string]bool{
+		"jenkins-upgrade-check":                      true,
+		"/usr/local/bin/jenkins-upgrade-check":       true,
+		`C:\tools\jenkins-upgrade-check.exe`:         true,
+		"./jenkins-upgrade-check_linux_amd64":        true,
+		"jenkins-upgrade":                            false,
+		"/usr/local/bin/jenkins-upgrade":             false,
+		"jenkins-upgrade_darwin_arm64":               false,
+		"/tmp/go-build123/b001/jenkins-upgrade.test": false,
+	} {
+		if got := renamed(argv0); got != want {
+			t.Errorf("renamed(%q) = %v, want %v", argv0, got, want)
+		}
+	}
 }
 
 // An agent that was online is not, and its log says why: roll back.

@@ -33,15 +33,19 @@ import (
 	"sync"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 )
 
 //go:embed probe.groovy
 var probeScript []byte
 
 // ProbeFile is where the probe script writes, in JENKINS_HOME.
-const ProbeFile = "jenkins-upgrade-check-probe.json"
+const ProbeFile = "jenkins-upgrade-probe.json"
+
+// OldProbeFile is where the probe script wrote before the tool was renamed from
+// jenkins-upgrade-check in 0.2.0; verify still reads it.
+const OldProbeFile = "jenkins-upgrade-check-probe.json"
 
 // Options configure one rehearsal.
 type Options struct {
@@ -160,7 +164,7 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 	}
 	res := &Result{Core: o.Core}
 
-	work, err := os.MkdirTemp("", "jenkins-upgrade-check-")
+	work, err := os.MkdirTemp("", "jenkins-upgrade-")
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +202,7 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 	if err := os.MkdirAll(filepath.Join(ref, "init.groovy.d"), 0o755); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(ref, "init.groovy.d", "zz-jenkins-upgrade-check-probe.groovy"), probeScript, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ref, "init.groovy.d", "zz-jenkins-upgrade-probe.groovy"), probeScript, 0o644); err != nil {
 		return nil, err
 	}
 

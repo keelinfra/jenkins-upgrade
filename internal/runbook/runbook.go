@@ -14,10 +14,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
 )
 
 // Install types.
@@ -182,7 +182,7 @@ func (r *writer) before() {
 	r.b.WriteString("1. **Rehearse until it is clean.** On any machine with Docker and a copy of JENKINS_HOME (only the configuration is read, not build records):\n\n")
 	r.sh(`tar -C "$JENKINS_HOME" --exclude=builds --exclude=workspace --exclude=./plugins --exclude=./war --exclude=./caches --exclude=./logs -czf "$WORK/jenkins-config.tgz" .   # holds secrets: keep it private`,
 		`mkdir -p "$WORK/config" && tar -C "$WORK/config" -xzf "$WORK/jenkins-config.tgz"`,
-		fmt.Sprintf(`jenkins-upgrade-check dry-run --plan %s --home "$WORK/config" -o "$WORK/rehearsal.md"`, pf))
+		fmt.Sprintf(`jenkins-upgrade dry-run --plan %s --home "$WORK/config" -o "$WORK/rehearsal.md"`, pf))
 	r.b.WriteString("   Fix every row under \"What failed, and what to do\", make a new plan, and rehearse again, until the report says every plugin loaded and all jobs came back. Delete the configuration copy when done.\n\n")
 	r.b.WriteString("2. **Download the plugins now,** so the window does not depend on the network:\n\n")
 	var dl []string
@@ -190,7 +190,7 @@ func (r *writer) before() {
 		if len(s.Changes) == 0 {
 			continue
 		}
-		dl = append(dl, fmt.Sprintf(`jenkins-upgrade-check download --plan %s --step %d --dir "$WORK/step%d-plugins"   # for %s`, pf, i, i, s.Core))
+		dl = append(dl, fmt.Sprintf(`jenkins-upgrade download --plan %s --step %d --dir "$WORK/step%d-plugins"   # for %s`, pf, i, i, s.Core))
 	}
 	if len(dl) == 0 {
 		dl = append(dl, "# no plugin changes")
@@ -291,7 +291,7 @@ func (r *writer) javaHome(java int) string {
 // a snapshot to compare with, stop, back up.
 func (r *writer) drain() {
 	r.b.WriteString("**Let running builds finish, then stop.** New builds wait in the queue; nothing running is killed.\n\n")
-	r.sh(`jenkins-upgrade-check collect --url "$JENKINS_URL" --user "$JENKINS_USER" -o "$WORK/before.json"`,
+	r.sh(`jenkins-upgrade collect --url "$JENKINS_URL" --user "$JENKINS_USER" -o "$WORK/before.json"`,
 		`api -X POST "$JENKINS_URL/quietDown"`,
 		`until api "$JENKINS_URL/computer/api/json?tree=busyExecutors" | grep -q '"busyExecutors":0'; do sleep 30; done`,
 		r.stop())
@@ -350,10 +350,10 @@ const failedStart = `Failed to initialize Jenkins|UnsupportedClassVersionError|C
 
 // quietStart installs the probe, starts Jenkins and verifies it.
 func (r *writer) quietStart(core string) {
-	r.b.WriteString("**Start in quiet mode.** The script below puts Jenkins into quiet mode as it starts and records what loaded and what did not; `jenkins-upgrade-check probe --quiet` prints it, so you can read it first.\n\n")
+	r.b.WriteString("**Start in quiet mode.** The script below puts Jenkins into quiet mode as it starts and records what loaded and what did not; `jenkins-upgrade probe --quiet` prints it, so you can read it first.\n\n")
 	lines := []string{
 		`mkdir -p "$JENKINS_HOME/init.groovy.d"`,
-		`jenkins-upgrade-check probe --quiet | tee "$JENKINS_HOME/init.groovy.d/zz-jenkins-upgrade-check.groovy" > /dev/null`,
+		`jenkins-upgrade probe --quiet | tee "$JENKINS_HOME/init.groovy.d/zz-jenkins-upgrade.groovy" > /dev/null`,
 		fmt.Sprintf(`chown -R %s "$JENKINS_HOME/init.groovy.d"`, r.o.owner()),
 	}
 	lines = append(lines, r.start()...)
@@ -361,13 +361,13 @@ func (r *writer) quietStart(core string) {
 	r.sh(lines...)
 	r.b.WriteString("**Verify.** GO exits 0, ROLL BACK exits 1; the report says what failed and why.\n\n")
 	r.sh(r.logCmd(),
-		fmt.Sprintf(`jenkins-upgrade-check verify --before "$WORK/before.json" --url "$JENKINS_URL" --user "$JENKINS_USER" --plan %s --core %s --home "$JENKINS_HOME" --log "$WORK/start.log" -o "$WORK/verify-%s.md"`, r.o.PlanFile, core, core))
+		fmt.Sprintf(`jenkins-upgrade verify --before "$WORK/before.json" --url "$JENKINS_URL" --user "$JENKINS_USER" --plan %s --core %s --home "$JENKINS_HOME" --log "$WORK/start.log" -o "$WORK/verify-%s.md"`, r.o.PlanFile, core, core))
 	r.b.WriteString("Then look at two or three jobs that matter most (their configuration page opens, their last build page renders). Agents still offline? Run verify again after a few minutes.\n\n")
 }
 
 func (r *writer) open() {
 	r.b.WriteString("**GO: let builds run.**\n\n")
-	r.sh(`rm "$JENKINS_HOME/init.groovy.d/zz-jenkins-upgrade-check.groovy"`,
+	r.sh(`rm "$JENKINS_HOME/init.groovy.d/zz-jenkins-upgrade.groovy"`,
 		`api -X POST "$JENKINS_URL/cancelQuietDown"`)
 	r.b.WriteString("From here, builds run on the new version and the backup no longer holds their records. Keep the backup for a few days anyway.\n\n")
 }
@@ -498,7 +498,7 @@ func (r *writer) rollback() {
 		`  tar -C "$JENKINS_HOME" -xzf "$BACKUP"`)
 	lines = append(lines, r.start()...)
 	lines = append(lines, r.waitUp(),
-		fmt.Sprintf(`jenkins-upgrade-check verify --before "$WORK/before.json" --url "$JENKINS_URL" --user "$JENKINS_USER" --core %s -o "$WORK/verify-rollback.md"`, p.From))
+		fmt.Sprintf(`jenkins-upgrade verify --before "$WORK/before.json" --url "$JENKINS_URL" --user "$JENKINS_USER" --core %s -o "$WORK/verify-rollback.md"`, p.From))
 	r.sh(lines...)
 	r.b.WriteString("The rollback is done when this last verify says GO: the controller is what it was before the window. Then tell users it is open again.\n\n")
 }
@@ -507,7 +507,7 @@ func (r *writer) after() {
 	r.b.WriteString("## After\n\n")
 	r.b.WriteString("- Watch the first builds of the jobs that matter most; a plugin that loads can still fail inside a build step.\n")
 	r.b.WriteString("- Keep the backup until you are sure, then delete it, `$WORK` and the configuration copy (they hold secrets).\n")
-	r.b.WriteString("- Run `jenkins-upgrade-check collect` and `plan` again in a few months: staying close to the current LTS keeps the next upgrade one step.\n")
+	r.b.WriteString("- Run `jenkins-upgrade collect` and `plan` again in a few months: staying close to the current LTS keeps the next upgrade one step.\n")
 }
 
 func agentNames(p *plan.Plan) string {

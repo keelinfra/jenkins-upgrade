@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/snapshot"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/uc"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/version"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
-	"github.com/keelinfra/jenkins-upgrade-check/replacements"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/snapshot"
+	"github.com/keelinfra/jenkins-upgrade/internal/uc"
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/replacements"
 )
 
 // Kinds of finding. --fail-on takes these names.
@@ -237,7 +237,7 @@ func securityFinding(ip snapshot.Plugin, ws []uc.Warning, rel *uc.Releases, core
 	case fixedBy(here):
 		f.Action = fmt.Sprintf("update to %s, which Jenkins %s can load", here.Version, core)
 	case fixedBy(newest):
-		f.Action = fmt.Sprintf("fixed in %s, which needs Jenkins %s or newer: plan the core upgrade with `jenkins-upgrade-check plan`", newest.Version, newest.RequiredCore)
+		f.Action = fmt.Sprintf("fixed in %s, which needs Jenkins %s or newer: plan the core upgrade with `jenkins-upgrade plan`", newest.Version, newest.RequiredCore)
 	default:
 		f.Kind = NoFix
 		f.Detail += ", no fixed release"

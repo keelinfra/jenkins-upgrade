@@ -6,16 +6,16 @@ import (
 	"io"
 	"strings"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
-	"github.com/keelinfra/jenkins-upgrade-check/internal/verify"
+	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/plan"
+	"github.com/keelinfra/jenkins-upgrade/internal/verify"
 
-	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
 )
 
 const footer = "\n---\n" +
 	"This report is a plan, not a guarantee: plugins that break on an API change only show it when they are started. " +
-	"Run `jenkins-upgrade-check dry-run` to start your plugin set on the target version in a throwaway container. " +
+	"Run `jenkins-upgrade dry-run` to start your plugin set on the target version in a throwaway container. " +
 	"If you would rather not do the upgrade alone, keelinfra does Jenkins upgrade checks and upgrades: https://keelinfra.io/jenkins/pricing/\n"
 
 // Plan writes a Markdown report.
@@ -177,7 +177,7 @@ func Verify(w io.Writer, r *verify.Result) error {
 	if r.Verdict == verify.Go {
 		b.WriteString("## GO: what worked before works\n\n")
 		if r.Quiet {
-			b.WriteString("Jenkins is still in quiet mode, so no build has run on the new version yet. Open it to users: Manage Jenkins > Cancel Shutdown (or `POST /cancelQuietDown`), and remove `init.groovy.d/zz-jenkins-upgrade-check.groovy` from JENKINS_HOME.\n\n")
+			b.WriteString("Jenkins is still in quiet mode, so no build has run on the new version yet. Open it to users: Manage Jenkins > Cancel Shutdown (or `POST /cancelQuietDown`), and remove `init.groovy.d/zz-jenkins-upgrade.groovy` from JENKINS_HOME.\n\n")
 		}
 	} else {
 		b.WriteString("## ROLL BACK\n\n")
