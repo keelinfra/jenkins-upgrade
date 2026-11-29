@@ -76,6 +76,24 @@ type Plugin struct {
 	Version      string       `json:"version"`
 	RequiredCore string       `json:"requiredCore"`
 	Dependencies []Dependency `json:"dependencies"`
+	// Labels include "deprecated" and "adopt-this-plugin", which Jenkins
+	// shows on the installed plugins page.
+	Labels []string `json:"labels"`
+	// Health is the score from plugin-health.jenkins.io, 0 to 100; nil
+	// when the update center has none.
+	Health           *int   `json:"health"`
+	ReleaseTimestamp string `json:"releaseTimestamp"`
+	Wiki             string `json:"wiki"`
+}
+
+// HasLabel reports whether the plugin carries the label.
+func (p Plugin) HasLabel(label string) bool {
+	for _, l := range p.Labels {
+		if l == label {
+			return true
+		}
+	}
+	return false
 }
 
 // UpdateCenter is update-center.actual.json.
@@ -83,9 +101,10 @@ type UpdateCenter struct {
 	Core struct {
 		Version string `json:"version"`
 	} `json:"core"`
-	Plugins      map[string]Plugin      `json:"plugins"`
-	Warnings     []Warning              `json:"warnings"`
-	Deprecations map[string]Deprecation `json:"deprecations"`
+	GenerationTimestamp string                 `json:"generationTimestamp"`
+	Plugins             map[string]Plugin      `json:"plugins"`
+	Warnings            []Warning              `json:"warnings"`
+	Deprecations        map[string]Deprecation `json:"deprecations"`
 }
 
 // ReadUpdateCenter decodes update-center.actual.json, or update-center.json
@@ -130,9 +149,23 @@ func (u *UpdateCenter) Distributed(name string) bool {
 }
 
 // Deprecated returns the deprecation notice URL, if the plugin is deprecated.
+// Like Jenkins (UpdateSite.Data), a plugin labelled "deprecated" counts too,
+// with its plugin page as the notice: Blue Ocean and most library plugins
+// are deprecated that way, with no entry under "deprecations".
 func (u *UpdateCenter) Deprecated(name string) (string, bool) {
-	d, ok := u.Deprecations[name]
-	return d.URL, ok
+	if d, ok := u.Deprecations[name]; ok {
+		return d.URL, true
+	}
+	if p, ok := u.Plugins[name]; ok && p.HasLabel("deprecated") {
+		return p.Wiki, true
+	}
+	return "", false
+}
+
+// UpForAdoption reports whether the plugin is looking for a maintainer.
+func (u *UpdateCenter) UpForAdoption(name string) bool {
+	p, ok := u.Plugins[name]
+	return ok && p.HasLabel("adopt-this-plugin")
 }
 
 // WarningsFor returns the warnings of the given type ("plugin" or "core")
