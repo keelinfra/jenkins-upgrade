@@ -1,0 +1,138 @@
+{
+  "about": "What to move to when a Jenkins plugin is deprecated or no longer distributed. Every entry says what its source says, and links it. jenkins-upgrade-check check reads this file; anyone may use it (Apache-2.0).",
+  "entries": [
+    {
+      "plugins": ["blueocean", "blueocean-bitbucket-pipeline", "blueocean-commons", "blueocean-config", "blueocean-core-js", "blueocean-dashboard", "blueocean-events", "blueocean-executor-info", "blueocean-git-pipeline", "blueocean-github-pipeline", "blueocean-i18n", "blueocean-jira", "blueocean-jwt", "blueocean-personalization", "blueocean-pipeline-api-impl", "blueocean-pipeline-editor", "blueocean-pipeline-scm-api", "blueocean-rest", "blueocean-rest-impl", "blueocean-web", "jenkins-design-language"],
+      "action": "replace",
+      "with": ["pipeline-graph-view", "pipeline-stage-view"],
+      "note": "Blue Ocean gets no new features, only fixes for significant security issues and defects. The alternatives show Pipelines but do not do everything Blue Ocean did.",
+      "source": "https://github.com/jenkinsci/blueocean-plugin#blue-ocean-status"
+    },
+    {
+      "plugins": ["bootstrap4-api"],
+      "action": "replace",
+      "with": ["bootstrap5-api"],
+      "note": "A library other plugins load; it goes once the plugins that need it move to Bootstrap 5.",
+      "source": "https://github.com/jenkinsci/bootstrap4-api-plugin#readme"
+    },
+    {
+      "plugins": ["cobertura"],
+      "action": "replace",
+      "with": ["coverage"],
+      "note": "All of its functionality is in the Coverage plugin.",
+      "source": "https://github.com/jenkinsci/cobertura-plugin#readme"
+    },
+    {
+      "plugins": ["jacoco"],
+      "action": "replace",
+      "with": ["coverage"],
+      "note": "All of its functionality is in the Coverage plugin.",
+      "source": "https://github.com/jenkinsci/jacoco-plugin#readme"
+    },
+    {
+      "plugins": ["code-coverage-api"],
+      "action": "replace",
+      "with": ["coverage"],
+      "note": "All of its functionality is in the Coverage plugin. Pipelines move from the publishCoverage step to recordCoverage.",
+      "source": "https://github.com/jenkinsci/code-coverage-api-plugin#readme"
+    },
+    {
+      "plugins": ["extended-choice-parameter"],
+      "action": "replace",
+      "with": ["json-editor-parameter", "uno-choice", "extensible-choice-parameter", "editable-choice"],
+      "note": "End of life, given its age and its security issues. Pick the parameter plugin that fits the job; file input and Groovy scripting move to Pipeline Utility Steps and the Groovy plugin.",
+      "source": "https://github.com/jenkinsci/extended-choice-parameter-plugin#end-of-life"
+    },
+    {
+      "plugins": ["icon-shim"],
+      "action": "remove",
+      "note": "Its library has been part of Jenkins core since 2.269.",
+      "source": "https://github.com/jenkinsci/icon-shim-plugin#readme"
+    },
+    {
+      "plugins": ["jenkins-multijob-plugin"],
+      "action": "replace",
+      "with": ["workflow-aggregator"],
+      "note": "A Pipeline with the parallel step does what MultiJob did.",
+      "source": "https://github.com/jenkinsci/jenkins-multijob-plugin#deprecation-note"
+    },
+    {
+      "plugins": ["multiple-scms"],
+      "action": "replace",
+      "with": ["workflow-aggregator"],
+      "note": "A Pipeline can check out from several repositories.",
+      "source": "https://github.com/jenkinsci/multiple-scms-plugin#readme"
+    },
+    {
+      "plugins": ["workflow-cps-global-lib"],
+      "action": "replace",
+      "with": ["pipeline-groovy-lib"],
+      "source": "https://github.com/jenkinsci/workflow-cps-global-lib-plugin#readme"
+    },
+    {
+      "plugins": ["workflow-remote-loader"],
+      "action": "replace",
+      "with": ["pipeline-groovy-lib"],
+      "source": "https://github.com/jenkinsci/workflow-remote-loader-plugin#readme"
+    },
+    {
+      "plugins": ["pipeline-model-declarative-agent"],
+      "action": "replace",
+      "with": ["pipeline-model-definition"],
+      "source": "https://plugins.jenkins.io/pipeline-model-declarative-agent/"
+    },
+    {
+      "plugins": ["warnings", "analysis-core", "checkstyle", "pmd", "findbugs", "tasks", "dry"],
+      "action": "replace",
+      "with": ["warnings-ng"],
+      "note": "End of life; the README of each of these plugins points to Warnings Next Generation.",
+      "source": "https://github.com/jenkinsci/warnings-plugin#readme"
+    },
+    {
+      "plugins": ["windows-slaves"],
+      "action": "replace",
+      "with": ["ssh-slaves", "windows-cloud"],
+      "note": "Its DCOM connection is brittle. Connect Windows agents over SSH (OpenSSH for Windows) or with Windows Cloud, which uses WinRM.",
+      "source": "https://github.com/jenkinsci/windows-slaves-plugin#notice-of-deprecation"
+    },
+    {
+      "plugins": ["ghprb"],
+      "action": "replace",
+      "with": ["github-branch-source"],
+      "note": "Not maintained, with known security issues.",
+      "source": "https://github.com/jenkinsci/ghprb-plugin#deprecated"
+    },
+    {
+      "plugins": ["github-organization-folder"],
+      "action": "replace",
+      "with": ["github-branch-source"],
+      "note": "Once version 1.6 is installed, it can be deleted: GitHub Branch Source does what it did.",
+      "source": "https://github.com/jenkinsci/github-organization-folder-plugin#readme"
+    },
+    {
+      "plugins": ["multi-branch-project-plugin"],
+      "action": "replace",
+      "with": ["workflow-multibranch"],
+      "note": "Move the jobs to the Multibranch Pipeline job type.",
+      "source": "https://github.com/jenkinsci/multi-branch-project-plugin#readme"
+    },
+    {
+      "plugins": ["scp"],
+      "action": "remove",
+      "note": "Deprecated for open security issues; the operating system's own scp, run from a build step, does the same.",
+      "source": "https://github.com/jenkinsci/scp-plugin#readme"
+    },
+    {
+      "plugins": ["ace-editor", "momentjs", "handlebars", "numeraljs", "bootstrap"],
+      "action": "remove",
+      "note": "JavaScript libraries that no other plugin uses any more; the update center stopped distributing them.",
+      "source": "https://github.com/jenkins-infra/update-center2/pull/857"
+    },
+    {
+      "plugins": ["cloudbees-credentials"],
+      "action": "remove",
+      "note": "Deprecated by CloudBees in 2014.",
+      "source": "https://github.com/jenkinsci/cloudbees-credentials-plugin#readme"
+    }
+  ]
+}

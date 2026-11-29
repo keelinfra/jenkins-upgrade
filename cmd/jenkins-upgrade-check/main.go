@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/keelinfra/jenkins-upgrade-check/internal/check"
 	"github.com/keelinfra/jenkins-upgrade-check/internal/dryrun"
 	"github.com/keelinfra/jenkins-upgrade-check/internal/plan"
 	"github.com/keelinfra/jenkins-upgrade-check/internal/report"
@@ -26,6 +27,7 @@ import (
 	"github.com/keelinfra/jenkins-upgrade-check/internal/verify"
 
 	"github.com/keelinfra/jenkins-upgrade-check/internal/words"
+	"github.com/keelinfra/jenkins-upgrade-check/replacements"
 )
 
 const tool = "jenkins-upgrade-check"
@@ -37,6 +39,7 @@ const usage = `jenkins-upgrade-check plans, rehearses and verifies a Jenkins upg
 
 Usage:
   jenkins-upgrade-check collect  --url URL --user USER [-o snapshot.json]
+  jenkins-upgrade-check check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
   jenkins-upgrade-check plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
                                  [--runbook runbook.md --install deb|rpm|war|docker]
   jenkins-upgrade-check dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve]) [--home JENKINS_HOME]
@@ -48,6 +51,10 @@ Usage:
   jenkins-upgrade-check version
 
 collect   reads a controller with GET requests only: core version, plugins, agents, jobs.
+check     looks at the plugins as they are today, with no upgrade: security warnings
+          and the update that fixes them, deprecated and withdrawn plugins and what
+          replaces them, plugins up for adoption, without a release for years, or
+          with a low health score. With --fail-on it exits 1, for a CI job.
 plan      works out the path, the plugin versions for each step, and what the
           update center already knows is wrong (security warnings, deprecations,
           plugins no longer distributed, agents that cannot follow). With
@@ -92,6 +99,8 @@ func run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 		err = e.cmdCollect(ctx, args[1:])
 	case "plan":
 		err = e.cmdPlan(ctx, args[1:])
+	case "check":
+		code, err = e.cmdCheck(ctx, args[1:])
 	case "dry-run", "dryrun":
 		code, err = e.cmdDryRun(ctx, args[1:])
 	case "resolve":
@@ -284,6 +293,67 @@ func (e *env) cmdPlan(ctx context.Context, args []string) error {
 		}
 	}
 	return e.withOutput(*out, func(w io.Writer) error { return report.Plan(w, p) })
+}
+
+func (e *env) cmdCheck(ctx context.Context, args []string) (int, error) {
+	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	fs.SetOutput(e.stderr)
+	var in inputFlags
+	in.register(fs)
+	var sf sourceFlags
+	sf.register(fs)
+	out := fs.String("o", "", "write the Markdown report here (default: stdout)")
+	jsonOut := fs.String("json", "", "also write the result as JSON")
+	failOn := fs.String("fail-on", "", "exit 1 if a plugin has one of these, comma-separated: any, "+strings.Join(check.Kinds, ", ")+` ("security" includes "no-fix" and core warnings)`)
+	stale := fs.Float64("stale-years", 2, "a plugin without a release for this many years is stale; 0 turns it off")
+	own := fs.String("replacements", "", "your own replacements JSON, in the format of replacements/replacements.json; its entries win over the built-in ones")
+	if err := fs.Parse(args); err != nil {
+		return 0, err
+	}
+	kinds, err := check.ParseKinds(*failOn)
+	if err != nil {
+		return 0, err
+	}
+	if *stale < 0 {
+		return 0, errors.New("--stale-years cannot be negative")
+	}
+	table := replacements.Builtin()
+	if *own != "" {
+		t, err := replacements.ReadFile(*own)
+		if err != nil {
+			return 0, err
+		}
+		table = t.Over(table)
+	}
+	s, err := in.load()
+	if err != nil {
+		return 0, err
+	}
+	rel, center, err := e.load(ctx, sf.source())
+	if err != nil {
+		return 0, err
+	}
+	r, err := check.Run(s, rel, center, check.Options{
+		StaleAfter:   time.Duration(*stale * 365 * 24 * float64(time.Hour)),
+		Replacements: table,
+	})
+	if err != nil {
+		return 0, err
+	}
+	r.Tool, r.ToolVersion = tool, Version
+	if *jsonOut != "" {
+		if err := writeJSON(*jsonOut, r); err != nil {
+			return 0, err
+		}
+	}
+	if err := e.withOutput(*out, func(w io.Writer) error { return report.Check(w, r, table.Len()) }); err != nil {
+		return 0, err
+	}
+	if failing := r.Failing(kinds); len(failing) > 0 {
+		fmt.Fprintf(e.stderr, "--fail-on %s: %s\n", *failOn, strings.Join(failing, ", "))
+		return 1, nil
+	}
+	return 0, nil
 }
 
 func (e *env) cmdDryRun(ctx context.Context, args []string) (int, error) {

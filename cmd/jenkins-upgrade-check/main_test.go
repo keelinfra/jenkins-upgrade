@@ -132,7 +132,7 @@ func TestUsage(t *testing.T) {
 	if strings.Contains(r.stderr, "error:") {
 		t.Errorf("-h is reported as an error: %q", r.stderr)
 	}
-	for _, cmd := range []string{"collect", "plan", "dry-run", "download", "probe", "verify", "resolve"} {
+	for _, cmd := range []string{"collect", "check", "plan", "dry-run", "download", "probe", "verify", "resolve"} {
 		cli(nil, cmd, "--bogus").wantError(t, "flag provided but not defined: -bogus")
 	}
 }
@@ -247,6 +247,63 @@ func TestPlan(t *testing.T) {
 	r = cli(nil, "plan", "--snapshot", snap, "--to", "2.555.1", "--update-center-dir", ucDir)
 	r.wantCode(t, 0)
 	contains(t, "stdout", r.stdout, "# Jenkins upgrade plan: 2.346.1 → 2.555.1")
+}
+
+func TestCheck(t *testing.T) {
+	dir := t.TempDir()
+	// script-security 1.75 has SECURITY-1, fixed by 1300.v1 which 2.462.3
+	// loads; old-thing is withdrawn and deprecated, with a warning no
+	// release fixes; workflow-cps has an update; 2.462.2 has a core warning.
+	plugins := write(t, filepath.Join(dir, "plugins.txt"), "workflow-cps:2.90\nscript-security:1.75\nold-thing:1.0\n")
+	md, jsonOut := filepath.Join(dir, "check.md"), filepath.Join(dir, "check.json")
+	r := cli(nil, "check", "--plugins-file", plugins, "--core", "2.462.3", "--update-center-dir", ucDir, "-o", md, "--json", jsonOut)
+	r.wantCode(t, 0)
+	contains(t, "report", read(t, md), "# Jenkins plugin check: 2.462.3", "Source: "+plugins,
+		"| script-security | 1.75 | [SECURITY-1](https://www.jenkins.io/security/advisory/x/) Sandbox bypass | Update to 1300.v1, which Jenkins 2.462.3 can load |",
+		"| old-thing | 1.0 | [SECURITY-2](https://example/2) XSS<br>**no fixed release** |",
+		"| old-thing | 1.0 | [withdrawn: the update center no longer distributes it](https://plugins.jenkins.io/old-thing/#deprecated) | No installed plugin needs it: remove it if no job uses it |",
+		"| workflow-cps | 2.90 | 3800.v1 |")
+	var rep struct {
+		Tool    string
+		Core    string
+		Summary struct{ Kinds map[string]int }
+	}
+	if err := json.Unmarshal([]byte(read(t, jsonOut)), &rep); err != nil {
+		t.Fatal(err)
+	}
+	if rep.Tool != "jenkins-upgrade-check" || rep.Core != "2.462.3" || rep.Summary.Kinds["no-fix"] != 1 || rep.Summary.Kinds["security"] != 1 || rep.Summary.Kinds["not-distributed"] != 1 {
+		t.Errorf("json = %+v", rep)
+	}
+
+	// --fail-on makes it a CI gate: exit 1 and say what matched.
+	r = cli(nil, "check", "--plugins-file", plugins, "--core", "2.462.2", "--update-center-dir", ucDir, "--fail-on", "security")
+	r.wantCode(t, 1)
+	contains(t, "stderr", r.stderr, "--fail-on security: Jenkins core 2.462.2, old-thing, script-security")
+	contains(t, "stdout", r.stdout, "## Security warnings for the running core", "SECURITY-3")
+	cli(nil, "check", "--plugins-file", plugins, "--core", "2.462.3", "--update-center-dir", ucDir, "--fail-on", "adoption,stale").wantCode(t, 0)
+
+	// A team's own replacement list wins over the built-in one.
+	own := write(t, filepath.Join(dir, "own.json"), `{"entries":[{"plugins":["old-thing"],"action":"replace","with":["new-thing"],"source":"https://wiki.example/old-thing"}]}`)
+	r = cli(nil, "check", "--plugins-file", plugins, "--core", "2.462.3", "--update-center-dir", ucDir, "--replacements", own)
+	r.wantCode(t, 0)
+	contains(t, "stdout", r.stdout, "Move to new-thing, then remove it. ([source](https://wiki.example/old-thing))")
+
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--fail-on", "vulnerable"}, `--fail-on: "vulnerable" is not one of any, no-fix, security`},
+		{[]string{"--stale-years", "-1"}, "--stale-years cannot be negative"},
+		{[]string{"--replacements", own + ".missing"}, "no such file or directory"},
+		{[]string{"--replacements", plugins}, "replacements JSON"},
+		{[]string{}, "give --snapshot (from collect) or --plugins-file with --core"},
+	} {
+		args := append([]string{"check", "--update-center-dir", ucDir}, c.args...)
+		if len(c.args) > 0 {
+			args = append(args, "--plugins-file", plugins, "--core", "2.462.3")
+		}
+		cli(nil, args...).wantError(t, c.want)
+	}
 }
 
 // lts and weekly come from the update center, as do the files, which are

@@ -17,6 +17,7 @@
   <a href="https://keelinfra.io/jenkins/upgrade-matrix/"><b>The matrix</b></a> &nbsp;·&nbsp;
   <a href="#use-it-with-an-ai-agent"><b>For AI agents</b></a> &nbsp;·&nbsp;
   <a href="#rehearse-your-own-controller"><b>Rehearse yours</b></a> &nbsp;·&nbsp;
+  <a href="#check-the-plugins-you-run-today"><b>Check plugins</b></a> &nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>Quick start</b></a>
 </p>
@@ -171,6 +172,31 @@ agents will not reconnect after the upgrade. The Java version comes from the Ver
 Node Monitors plugin (`versioncolumn`) when it is installed, and otherwise from each
 online agent's System Information page, which needs Overall/Administer.
 
+## Check the plugins you run today
+
+Not upgrading yet? `check` looks at the plugin list as it is, with no upgrade:
+
+```sh
+jenkins-upgrade-check check --plugins-file plugins.txt --core 2.426.3 -o check.md
+jenkins-upgrade-check check --snapshot snapshot.json --fail-on security,deprecated   # exits 1, for a CI job
+```
+
+The report has three parts:
+
+- **Fix first**: security advisories that affect the installed version, and the release that
+  fixes them: one your core can load, one that needs a core upgrade, or none.
+- **Replace or remove**: deprecated and withdrawn plugins, what replaces each, and which
+  installed plugins still need it.
+- **Keep an eye on**: plugins up for adoption, without a release in two years
+  (`--stale-years`), or with a health score of 60 or less.
+
+Jenkins shows the warnings, deprecations and adoption notices on its installed plugins page,
+one plugin at a time (and the health score since 2.516). It does not say what replaces a
+deprecated plugin. [`replacements/replacements.json`](replacements/replacements.json) does, for
+50 plugins, each entry with its source; add your own with `--replacements`. On the update center
+of 2026-11-29, 51 of the 300 most installed plugins were deprecated, up for adoption, or had a
+security warning no release fixes. Corrections and new entries are welcome as pull requests.
+
 ## What it reads, what it sends
 
 <details>
@@ -182,8 +208,9 @@ online agent's System Information page, which needs Overall/Administer.
   log) and refuse any other method. They write nothing to the
   controller and need no plugin on it. The token is read from `JENKINS_TOKEN` so it
   stays out of shell history.
-- `plan` downloads public data from the Jenkins update center
-  (`updates.jenkins.io`): plugin releases, security warnings, deprecations.
+- `plan` and `check` download public data from the Jenkins update center
+  (`updates.jenkins.io`): plugin releases, security warnings, deprecations, adoption
+  labels and health scores. They send nothing about your controller.
 - `dry-run` and `download` fetch the plugin files from the update center and check
   their SHA-256 (plugins the update center no longer lists come from its archive,
   which has no checksum). `dry-run` starts `jenkins/jenkins:<version>-jdk<N>` with
@@ -213,6 +240,8 @@ online agent's System Information page, which needs Overall/Administer.
 
 ```
 jenkins-upgrade-check collect  --url URL --user USER [-o snapshot.json]
+jenkins-upgrade-check check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
+                               [--stale-years N] [--replacements FILE] [--json check.json]
 jenkins-upgrade-check plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
                                [--runbook runbook.md --install deb|rpm|war|docker]
 jenkins-upgrade-check dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve] [--from VERSION]) [--home DIR]
