@@ -157,3 +157,29 @@ func TestArchiveURL(t *testing.T) {
 		t.Errorf("ArchiveURL = %q, want %q", got, want)
 	}
 }
+
+func TestDeprecatedByLabelAndAdoption(t *testing.T) {
+	u, err := ReadUpdateCenter(strings.NewReader(`{"plugins":{
+		"listed":{"name":"listed","version":"1"},
+		"labelled":{"name":"labelled","version":"1","labels":["deprecated"],"wiki":"https://plugins.jenkins.io/labelled"},
+		"orphan":{"name":"orphan","version":"1","labels":["adopt-this-plugin"],"health":42}
+	},"deprecations":{"listed":{"url":"https://example/listed"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if url, ok := u.Deprecated("listed"); !ok || url != "https://example/listed" {
+		t.Errorf("listed: %q %v", url, ok)
+	}
+	if url, ok := u.Deprecated("labelled"); !ok || url != "https://plugins.jenkins.io/labelled" {
+		t.Errorf("a plugin labelled deprecated is deprecated, as in Jenkins: %q %v", url, ok)
+	}
+	if _, ok := u.Deprecated("orphan"); ok {
+		t.Error("orphan is not deprecated")
+	}
+	if !u.UpForAdoption("orphan") || u.UpForAdoption("listed") || u.UpForAdoption("missing") {
+		t.Error("adoption label misread")
+	}
+	if h := u.Plugins["orphan"].Health; h == nil || *h != 42 {
+		t.Errorf("health = %v", h)
+	}
+}
