@@ -1,0 +1,445 @@
+# Jenkins upgrade plan: 2.440.3 → 2.580.3
+
+Source: results/2.440.3-top300/plugins-2.440.3.txt · generated 2026-11-30 15:55 UTC by jenkins-upgrade dev
+
+**2 core upgrades**, 326 plugins: 283 to upgrade, 26 new dependencies; 41 with security warnings today, 3 still with warnings after the upgrade, 34 deprecated.
+
+Jenkins 2.440.3 runs on Java 11, 17; Jenkins 2.580.3 runs on Java 21, 25.
+
+## Security warnings for the running core
+
+- [core-2_471](https://www.jenkins.io/security/advisory/2024-08-07/): Multiple security vulnerabilities in Jenkins 2.470 and earlier, LTS 2.452.3 and earlier
+- [core-2_479](https://www.jenkins.io/security/advisory/2024-10-02/): Multiple security vulnerabilities in Jenkins 2.478 and earlier, LTS 2.462.2 and earlier
+- [core-2_487](https://www.jenkins.io/security/advisory/2024-11-27/): Denial of service vulnerability in bundled json-lib
+- [core-2_500](https://www.jenkins.io/security/advisory/2025-03-05/): Multiple security vulnerabilities in Jenkins 2.499 and earlier, LTS 2.492.1 and earlier
+- [core-2_504](https://www.jenkins.io/security/advisory/2025-04-02/): Multiple security vulnerabilities in Jenkins 2.503 and earlier, LTS 2.492.2 and earlier
+- [core-2_528](https://www.jenkins.io/security/advisory/2025-09-17/): Multiple security vulnerabilities in Jenkins 2.527 and earlier, LTS 2.516.2 and earlier
+- [core-2_541](https://www.jenkins.io/security/advisory/2025-12-10/): Multiple security vulnerabilities in Jenkins 2.540 and earlier, LTS 2.528.2 and earlier
+- [core-2_551](https://www.jenkins.io/security/advisory/2026-02-18/): Multiple security vulnerabilities in Jenkins 2.550 and earlier, LTS 2.541.1 and earlier
+- [core-2_555](https://www.jenkins.io/security/advisory/2026-03-18/): Multiple security vulnerabilities in Jenkins 2.554 and earlier, LTS 2.541.2 and earlier
+- [core-2_568](https://www.jenkins.io/security/advisory/2026-06-10/): Multiple security vulnerabilities in Jenkins 2.567 and earlier, LTS 2.555.2 and earlier
+- [core-2_576](https://www.jenkins.io/security/advisory/2026-08-05/): Multiple security vulnerabilities in Jenkins 2.575 and earlier, LTS 2.568.1 and earlier
+- [core-2_580](https://www.jenkins.io/security/advisory/2026-09-02/): Multiple security vulnerabilities in Jenkins 2.579 and earlier, LTS 2.568.2 and earlier
+- [core-2_588](https://www.jenkins.io/security/advisory/2026-10-28/): Multiple security vulnerabilities in Jenkins 2.587 and earlier, LTS 2.580.1 and earlier
+
+## Steps
+
+1. **On 2.440.3, update plugins** (0 changes). Back up `$JENKINS_HOME` first.
+2. **Run the controller and every agent on Java 17**, upgrade Jenkins to **2.541.3**, start it, then update plugins (308 changes).
+3. **Run the controller and every agent on Java 21**, upgrade Jenkins to **2.580.3**, start it, then update plugins (39 changes).
+
+No Java version runs both the current and the target core, so the upgrade stops at the last release of each Java generation on the way.
+
+## Needs a decision
+
+| Plugin | Now | After | Why |
+|---|---|---|---|
+| Parameterized-Remote-Trigger | 3.2.0 | 3.2.3 | [SECURITY-3768](https://www.jenkins.io/security/advisory/2026-08-05/#SECURITY-3768) **no fix yet**<br>[SECURITY-3800](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3800) **no fix yet** |
+| active-directory | 2.38 | 2.971.v653d8b_6e5548 | [SECURITY-3659](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3659) fixed by the upgrade<br>[SECURITY-3651](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3651) fixed by the upgrade |
+| allure-jenkins-plugin | 2.32.0 | 3.0.0 | [SECURITY-3645](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3645) fixed by the upgrade |
+| authorize-project | 1.7.2 | 534.v2f208c45e11c | [SECURITY-3010](https://www.jenkins.io/security/advisory/2024-11-13/#SECURITY-3010) fixed by the upgrade |
+| blueocean | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean) |
+| blueocean-bitbucket-pipeline | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-bitbucket-pipeline) |
+| blueocean-commons | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-commons) |
+| blueocean-config | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-config) |
+| blueocean-core-js | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-core-js) |
+| blueocean-dashboard | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-dashboard) |
+| blueocean-events | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-events) |
+| blueocean-git-pipeline | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-git-pipeline) |
+| blueocean-github-pipeline | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-github-pipeline) |
+| blueocean-i18n | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-i18n) |
+| blueocean-jira | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-jira) |
+| blueocean-jwt | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-jwt) |
+| blueocean-personalization | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-personalization) |
+| blueocean-pipeline-api-impl | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-pipeline-api-impl) |
+| blueocean-pipeline-editor | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-pipeline-editor) |
+| blueocean-pipeline-scm-api | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-pipeline-scm-api) |
+| blueocean-rest | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-rest) |
+| blueocean-rest-impl | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-rest-impl) |
+| blueocean-web | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/blueocean-web) |
+| bootstrap4-api | 4.6.0-6 | 4.6.0-6 | [deprecated](https://plugins.jenkins.io/bootstrap4-api) |
+| cobertura | 1.17 | 1.17 | [deprecated](https://plugins.jenkins.io/cobertura) |
+| code-coverage-api | 4.99.0 | 4.99.0 | [deprecated](https://plugins.jenkins.io/code-coverage-api) |
+| configuration-as-code | 1873.vea_5814ca_9c93 | 2151.va_012b_08f3cc4 | [SECURITY-4429](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4429) fixed by the upgrade |
+| coverage | 1.16.1 | 4.3648.v5e77ec1a_a_664 | [SECURITY-3611](https://www.jenkins.io/security/advisory/2025-12-10/#SECURITY-3611) fixed by the upgrade<br>[SECURITY-4118](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-4118) fixed by the upgrade |
+| credentials | 1380.va_435002fa_924 | 1521.v1e4763284417 | [SECURITY-3373](https://www.jenkins.io/security/advisory/2024-10-02/#SECURITY-3373) fixed by the upgrade |
+| credentials-binding | 681.vf91669a_32e45 | 728.v902a_273b_8947 | [SECURITY-3499](https://www.jenkins.io/security/advisory/2025-07-09/#SECURITY-3499) fixed by the upgrade<br>[SECURITY-3672](https://www.jenkins.io/security/advisory/2026-04-29/#SECURITY-3672) fixed by the upgrade<br>[SECURITY-3790](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3790) fixed by the upgrade |
+| dependency-check-jenkins-plugin | 5.5.1 | 5.6.5 | [SECURITY-3992](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3992) fixed by the upgrade |
+| docker-build-step | 2.12 | 2.14 | [SECURITY-3200](https://www.jenkins.io/security/advisory/2024-03-06/#SECURITY-3200) fixed by the upgrade |
+| eddsa-api | 0.3.0-4.v84c6f0f4969e | 0.3.0.1-29.v67e9a_1c969b_b_ | [SECURITY-3404](https://www.jenkins.io/security/advisory/2025-03-19/#SECURITY-3404) fixed by the upgrade |
+| email-ext | 1844.v3ea_a_b_842374a_ | 2038.v7b_8817a_499d9 | [SECURITY-3705](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3705) fixed by the upgrade |
+| extended-choice-parameter | 382.v5697b_32134e8 | 388.ve7b_d0b_920e10 | [SECURITY-1350](https://www.jenkins.io/security/advisory/2022-03-15/#SECURITY-1350) **no fix yet**<br>[SECURITY-1351](https://www.jenkins.io/security/advisory/2022-03-15/#SECURITY-1351) **no fix yet**<br>[SECURITY-2232](https://www.jenkins.io/security/advisory/2022-03-15/#SECURITY-2232) **no fix yet**<br>[SECURITY-2617-extended-choice-parameter](https://www.jenkins.io/security/advisory/2022-04-12/#SECURITY-2617) **no fix yet**<br>[deprecated](https://github.com/jenkinsci/extended-choice-parameter-plugin?tab=readme-ov-file#end-of-life) |
+| extensible-choice-parameter | 1.8.1 | 255.vfa_41f46828ef | [SECURITY-3583](https://www.jenkins.io/security/advisory/2025-10-29/#SECURITY-3583) fixed by the upgrade |
+| file-parameters | 339.v4b_cc83e11455 | 433.va_0b_80359d54d | [SECURITY-4093](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-4093) fixed by the upgrade |
+| git-client | 5.0.3 | 6.7.1 | [SECURITY-3590](https://www.jenkins.io/security/advisory/2025-09-03/#SECURITY-3590) fixed by the upgrade<br>[SECURITY-3614](https://www.jenkins.io/security/advisory/2025-12-10/#SECURITY-3614) fixed by the upgrade<br>[SECURITY-3723](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3723) fixed by the upgrade |
+| git-parameter | 0.9.19 | 462.463.v496a_59f698e5 | [SECURITY-3419](https://www.jenkins.io/security/advisory/2025-07-09/#SECURITY-3419) fixed by the upgrade<br>[SECURITY-3745](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3745) fixed by the upgrade |
+| github | 1.40.0 | 1.47.0 | [SECURITY-3704](https://www.jenkins.io/security/advisory/2026-04-29/#SECURITY-3704) fixed by the upgrade |
+| github-branch-source | 1807.v50351eb_7dd13 | 1988.v87ea_66346560 | [SECURITY-3702](https://www.jenkins.io/security/advisory/2026-04-29/#SECURITY-3702) fixed by the upgrade<br>[SECURITY-3808](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3808) fixed by the upgrade |
+| gitlab-plugin | 1.8.2 | 1.2169.v80265e3a_2f4d | [SECURITY-3260](https://www.jenkins.io/security/advisory/2025-01-22/#SECURITY-3260) fixed by the upgrade<br>[SECURITY-4097](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-4097) fixed by the upgrade<br>[SECURITY-3851](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3851) fixed by the upgrade |
+| gradle | 2.15 | 2.22.1283.v53b_41fe4cb_d9 | [SECURITY-4028](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-4028) fixed by the upgrade<br>[SECURITY-4075](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4075) fixed by the upgrade |
+| greenballs | 1.15.1 | 1.15.1 | [deprecated](https://github.com/jenkins-infra/update-center2/pull/735) |
+| hashicorp-vault-plugin | 371.v884a_4dd60fb_6 | 384.vda_86ec66c537 | [SECURITY-3045](https://www.jenkins.io/security/advisory/2025-12-10/#SECURITY-3045) fixed by the upgrade |
+| htmlpublisher | 1.37 | 429 | [SECURITY-3547](https://www.jenkins.io/security/advisory/2025-07-09/#SECURITY-3547) fixed by the upgrade<br>[SECURITY-3706](https://www.jenkins.io/security/advisory/2026-04-29/#SECURITY-3706) fixed by the upgrade |
+| icon-shim | 3.0.0 | 3.0.0 | [deprecated](https://plugins.jenkins.io/icon-shim) |
+| jacoco | 3.3.7 | 3.3.7 | [deprecated](https://plugins.jenkins.io/jacoco) |
+| jakarta-mail-api | 2.1.3-1 | 2.1.5-1 | [SECURITY-3617](https://www.jenkins.io/security/advisory/2025-09-03/#SECURITY-3617) fixed by the upgrade |
+| jenkins-design-language | 1.27.16 | 1.27.26 | [deprecated](https://plugins.jenkins.io/jenkins-design-language) |
+| jenkins-multijob-plugin | 659.v6633374ec624 | 682.v4ed91b_52d621 | [SECURITY-3781](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3781) fixed by the upgrade<br>[SECURITY-3823-1](https://www.jenkins.io/security/advisory/2026-08-05/#SECURITY-3823%20(1)) fixed by the upgrade<br>[SECURITY-3823-2](https://www.jenkins.io/security/advisory/2026-08-05/#SECURITY-3823%20(2)) fixed by the upgrade<br>[deprecated](https://plugins.jenkins.io/jenkins-multijob-plugin) |
+| job-import-plugin | 3.6 | 143.145.v48f9a_a_6ff384 | [SECURITY-3783](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3783) fixed by the upgrade |
+| jobConfigHistory | 1283.veb_dfb_00b_5ec0 | 1380.v762185b_9a_793 | [SECURITY-3742](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3742) fixed by the upgrade<br>[SECURITY-4098](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-4098) fixed by the upgrade |
+| jquery-detached | 1.2.1 | 1.2.1 | [deprecated](https://plugins.jenkins.io/jquery-detached) |
+| ldap | 725.v3cb_b_711b_1a_ef | 825.v2fca_37dd5b_cb_ | [SECURITY-3654](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3654) fixed by the upgrade<br>[SECURITY-3678](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3678) fixed by the upgrade |
+| matrix-auth | 3.2.3 | 3.3 | [SECURITY-3676](https://www.jenkins.io/security/advisory/2026-04-29/#SECURITY-3676) fixed by the upgrade |
+| multiple-scms | 0.8 | 0.8 | [deprecated](https://plugins.jenkins.io/multiple-scms) |
+| performance | 962.v95a_4913d332e | 1025.ve64297f8ccb_c | [SECURITY-4026](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-4026) fixed by the upgrade<br>[SECURITY-4285](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4285) fixed by the upgrade |
+| pipeline-build-step | 540.vb_e8849e1a_b_d8 | 605.v00486e8f4b_3e | [SECURITY-3870](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3870) fixed by the upgrade |
+| pipeline-groovy-lib | 745.vdf6077913de0 | 822.vc95f70dea_db_7 | [SECURITY-3727](https://www.jenkins.io/security/advisory/2026-05-27/#SECURITY-3727) fixed by the upgrade<br>[SECURITY-3815](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3815) fixed by the upgrade<br>[SECURITY-3796](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3796) fixed by the upgrade |
+| pipeline-model-declarative-agent | 1.1.1 | 1.1.1 | [deprecated](https://plugins.jenkins.io/pipeline-model-declarative-agent) |
+| popper-api | 1.16.1-3 | 1.16.1-3 | [deprecated](https://plugins.jenkins.io/popper-api) |
+| popper2-api | 2.11.6-5 | 2.11.6-5 | [deprecated](https://plugins.jenkins.io/popper2-api) |
+| saml | 4.464.vea_cb_75d7f5e0 | 4.623.v7875d61cd9f5 | [SECURITY-3613](https://www.jenkins.io/security/advisory/2025-10-29/#SECURITY-3613) fixed by the upgrade<br>[SECURITY-4065](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-4065) fixed by the upgrade |
+| script-security | 1369.v9b_98a_4e95b_2d | 1436.1438.v3dc5ef7d16f2 | [SECURITY-3662](https://www.jenkins.io/security/advisory/2026-04-29/#SECURITY-3662) fixed by the upgrade<br>[SECURITY-3792](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3792) fixed by the upgrade<br>[SECURITY-3793](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3793) fixed by the upgrade<br>[SECURITY-3986](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3986) fixed by the upgrade<br>[SECURITY-3897](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3897) fixed by the upgrade<br>[SECURITY-3923](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3923) fixed by the upgrade<br>[SECURITY-3925-1](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3925%20(1)) fixed by the upgrade<br>[SECURITY-3925-2](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3925%20(2)) fixed by the upgrade<br>[SECURITY-3929](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3929) fixed by the upgrade<br>[SECURITY-3931](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3931) fixed by the upgrade<br>[SECURITY-3932](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3932) fixed by the upgrade<br>[SECURITY-3977](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3977) fixed by the upgrade<br>[SECURITY-4278](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4278) fixed by the upgrade |
+| sonar | 2.17.2 | 2.19.1 | [SECURITY-3989](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-3989) fixed by the upgrade |
+| ssh | 158.ve2a_e90fb_7319 | 159.v496ca_25e5e82 | [SECURITY-2093](https://www.jenkins.io/security/advisory/2022-05-17/#SECURITY-2093) **no fix yet**<br>[SECURITY-2315](https://www.jenkins.io/security/advisory/2022-05-17/#SECURITY-2315) **no fix yet** |
+| subversion | 1269.v53185011cd9f | 1351.v86fb_1d6b_e10e | [SECURITY-4342](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4342) fixed by the upgrade |
+| thinBackup | 2.1.1 | 2.1.5 | [SECURITY-4099](https://www.jenkins.io/security/advisory/2026-09-02/#SECURITY-4099) fixed by the upgrade |
+| warnings-ng | 11.7.0 | 13.10461.v563d8a_cf6a_f8 | [SECURITY-3937](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3937) fixed by the upgrade<br>[SECURITY-4325](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4325) fixed by the upgrade |
+| workflow-cps | 4000.v5198556e9cea_ | 4403.4405.va_b_cdb_b_d0b_89f | [SECURITY-3677](https://www.jenkins.io/security/advisory/2026-06-24/#SECURITY-3677) fixed by the upgrade<br>[SECURITY-4152](https://www.jenkins.io/security/advisory/2026-11-25/#SECURITY-4152) fixed by the upgrade |
+| workflow-cps-global-lib | 612.v55f2f80781ef | 636.v3d2c06d018a_6 | [deprecated](https://plugins.jenkins.io/workflow-cps-global-lib) |
+| workflow-multibranch | 773.vc4fe1378f1d5 | 842.v3a_b_59b_57b_e6e | [SECURITY-3729](https://www.jenkins.io/security/advisory/2026-09-16/#SECURITY-3729) fixed by the upgrade |
+
+<details><summary>Every plugin</summary>
+
+| Plugin | Now | After |
+|---|---|---|
+| Office-365-Connector | 5.0.0 | 5.4.0 |
+| Parameterized-Remote-Trigger | 3.2.0 | 3.2.3 |
+| active-directory | 2.38 | 2.971.v653d8b_6e5548 |
+| allure-jenkins-plugin | 2.32.0 | 3.0.0 |
+| analysis-model-api | 12.6.0 | 14.21.0-1046.vb_feb_1256ee9f |
+| ansible | 403.v8d0ca_dcb_b_502 | 635.v34b_48e979c86 |
+| ansicolor | 1.0.5 | 542.v03d235fee02d |
+| ant | 511.v0a_a_1a_334f41b_ | 536.vd42b_474b_74b_f |
+| antisamy-markup-formatter | 162.v0e6ec0fcfcf6 | 173.v680e3a_b_69ff3 |
+| apache-httpcomponents-client-4-api | 4.5.14-208.v438351942757 | 4.5.14-269.vfa_2321039a_83 |
+| apache-httpcomponents-client-5-api | 5.4-136.v5a_21779c63f8 | 5.6.5-210.vb_95c2c3fa_6c7 |
+| artifactory | 4.0.8 | 4.0.8 |
+| asm-api | 9.7.1-95.v9f552033802a_ | 9.11.1-226.vff833a_e4c58e |
+| audit-trail | 361.v82cde86c784e | 472.vb_51e5934ec50 |
+| auth-commons | – | 4.v3a_81b_3693e3d (new, for role-strategy) |
+| authentication-tokens | 1.119.v50285141b_7e1 | 1.144.v5ff4a_5ec5c33 |
+| authorize-project | 1.7.2 | 534.v2f208c45e11c |
+| aws-credentials | 231.v08a_59f17d742 | 265.v8422a_f384cd9 |
+| aws-java-sdk | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-api-gateway | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-autoscaling | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-cloudformation | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-cloudfront | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-cloudwatch | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-codebuild | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-codedeploy | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-ec2 | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-ecr | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-ecs | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-efs | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-elasticbeanstalk | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-elasticloadbalancingv2 | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-iam | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-kinesis | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-lambda | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-logs | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-minimal | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-organizations | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-secretsmanager | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-sns | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-sqs | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk-ssm | 1.12.772-477.v650d756dcf6d | 1.12.780-480.v4a_0819121a_9e |
+| aws-java-sdk2-apigateway | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-cloudformation | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-cloudfront | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-codedeploy | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-core | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for aws-java-sdk2-apigateway, aws-java-sdk2-cloudformation, aws-java-sdk2-cloudfront, aws-java-sdk2-codedeploy, aws-java-sdk2-ec2, aws-java-sdk2-ecr, aws-java-sdk2-elasticbeanstalk, aws-java-sdk2-elasticloadbalancingv2, aws-java-sdk2-iam, aws-java-sdk2-lambda, aws-java-sdk2-netty-nio-client, aws-java-sdk2-organizations, aws-java-sdk2-s3, aws-java-sdk2-sns, ec2, pipeline-aws) |
+| aws-java-sdk2-ec2 | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for aws-credentials, ec2, pipeline-aws) |
+| aws-java-sdk2-ecr | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-elasticbeanstalk | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-elasticloadbalancingv2 | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-iam | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-lambda | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-netty-nio-client | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-organizations | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-s3 | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| aws-java-sdk2-sns | – | 2.56.0-80.v7a_7cdf2f4dc8 (new, for pipeline-aws) |
+| azure-sdk | 174.va_89c1df897d2 | 299.v3996878fe83a_ |
+| badge | 2.3 | 3.615.vb_ed967ca_b_e93 |
+| basic-branch-build-strategies | 81.v05e333931c7d | 317.v85b_331d6cc42 |
+| bitbucket | 254.v9d8ec33a_7a_42 | 322.v882c6a_b_82c52 |
+| blueocean | 1.27.16 | 1.27.26 |
+| blueocean-autofavorite | 1.2.5 | 1.2.5 |
+| blueocean-bitbucket-pipeline | 1.27.16 | 1.27.26 |
+| blueocean-commons | 1.27.16 | 1.27.26 |
+| blueocean-config | 1.27.16 | 1.27.26 |
+| blueocean-core-js | 1.27.16 | 1.27.26 |
+| blueocean-dashboard | 1.27.16 | 1.27.26 |
+| blueocean-display-url | 2.4.3 | 2.4.4 |
+| blueocean-events | 1.27.16 | 1.27.26 |
+| blueocean-git-pipeline | 1.27.16 | 1.27.26 |
+| blueocean-github-pipeline | 1.27.16 | 1.27.26 |
+| blueocean-i18n | 1.27.16 | 1.27.26 |
+| blueocean-jira | 1.27.16 | 1.27.26 |
+| blueocean-jwt | 1.27.16 | 1.27.26 |
+| blueocean-personalization | 1.27.16 | 1.27.26 |
+| blueocean-pipeline-api-impl | 1.27.16 | 1.27.26 |
+| blueocean-pipeline-editor | 1.27.16 | 1.27.26 |
+| blueocean-pipeline-scm-api | 1.27.16 | 1.27.26 |
+| blueocean-rest | 1.27.16 | 1.27.26 |
+| blueocean-rest-impl | 1.27.16 | 1.27.26 |
+| blueocean-web | 1.27.16 | 1.27.26 |
+| bootstrap4-api | 4.6.0-6 | 4.6.0-6 |
+| bootstrap5-api | 5.3.3-1 | 5.3.9-1156.va_4c7fef67c56 |
+| bouncycastle-api | 2.30.1.78.1-248.ve27176eb_46cb_ | 2.30.1.86.2-310.v4655f6742752 |
+| branch-api | 2.1202.vc51412f3ed84 | 2.1303.v9f3b_95dc329d |
+| build-blocker-plugin | 166.vc82fc20b_a_ed6 | 177.ve433d85b_3fd7 |
+| build-monitor-plugin | 1.14-925.v95b_9089a_4c7f | 1176.vfd8241782a_0a_ |
+| build-name-setter | 2.4.3 | 2.5.1 |
+| build-pipeline-plugin | 2.0.2 | 2.2.0 |
+| build-timeout | 1.33 | 1.41 |
+| build-timestamp | 1.0.4 | 1.1.1 |
+| build-token-root | 151.va_e52fe3215fc | 365.v717f8685a_09e |
+| build-user-vars-plugin | 176.vb_9c7907fd524 | 214.va_eed2ed849ca_ |
+| build-with-parameters | 76.v9382db_f78962 | 124.v5669a_3d71b_e6 |
+| built-on-column | 1.4 | 122.vf10eb_02ea_660 |
+| caffeine-api | 3.2.0-161.v691ef352cee1 | 3.3.1-214.v18eb_56b_34920 |
+| checks-api | 2.2.3 | 441.v54e82638ca_71 |
+| cloud-stats | 336.v788e4055508b_ | 423.v63f017a_f582c |
+| cloudbees-bitbucket-branch-source | 895.v15dc41668f03 | 937.4.0 |
+| cloudbees-disk-usage-simple | 205.v47f4ee8803d1 | 275.v56e74c9dd0d3 |
+| cloudbees-folder | 6.901.vb_4c7a_da_75da_3 | 6.1107.v31f8955765c8 |
+| cobertura | 1.17 | 1.17 |
+| code-coverage-api | 4.99.0 | 4.99.0 |
+| command-launcher | 115.vd8b_301cc15d0 | 144.vb_6cb_566c6c04 |
+| commons-collections4-api | – | 4.5.0-8.va_d5448ef9011 (new, for cloudbees-bitbucket-branch-source, cucumber-reports, jira) |
+| commons-compress-api | 1.26.1-2 | 1.28.0-100.v784338f94806 |
+| commons-httpclient3-api | 3.1-3 | 3.1-3 |
+| commons-lang3-api | 3.17.0-84.vb_b_938040b_078 | 3.21.0-122.v6a_ea_4fd34049 |
+| commons-text-api | 1.12.0-129.v99a_50df237f7 | 1.15.0-218.va_61573470393 |
+| conditional-buildstep | 1.4.3 | 1.5.0 |
+| config-file-provider | 980.v88956a_a_5d6a_d | 1015.v4567853b_8df9 |
+| configuration-as-code | 1873.vea_5814ca_9c93 | 2151.va_012b_08f3cc4 |
+| copyartifact | 757.v05365583a_455 | 805.v9d1393350780 |
+| coverage | 1.16.1 | 4.3648.v5e77ec1a_a_664 |
+| credentials | 1380.va_435002fa_924 | 1521.v1e4763284417 |
+| credentials-binding | 681.vf91669a_32e45 | 728.v902a_273b_8947 |
+| cucumber-reports | 5.8.5 | 5.12.1 |
+| cvs | 469.v57a_96d4f6886 | 502.v02d5a_0c6b_9a_3 |
+| dark-theme | 439.vdef09f81f85e | 718.ve3a_e9f46de71 |
+| dashboard-view | 2.523.v673d549dfee5 | 2.569.v5ddb_c9b_a_7264 |
+| data-tables-api | 2.1.8-1 | 2.3.8-1647.vb_492e141cc87 |
+| dependency-check-jenkins-plugin | 5.5.1 | 5.6.5 |
+| description-setter | 258.vcd25251271a_a_ | 264.v1957f215dcd5 |
+| display-url-api | 2.204.vf6fddd8a_8b_e9 | 2.226.vff1391f4a_9c4 |
+| docker-build-step | 2.12 | 2.14 |
+| docker-commons | 445.v6b_646c962a_94 | 477.v289085a_b_6896 |
+| docker-java-api | 3.4.0-94.v65ced49b_a_7d5 | 3.7.1-136.v5d70f77a_c3d6 |
+| docker-plugin | 1.6.2 | 1337.v3ca_fd1b_b_25ef |
+| docker-workflow | 580.vc0c340686b_54 | 653.v2f2c08eff0ec |
+| dtkit-api | 3.0.3 | 3.0.3 |
+| durable-task | 581.v299a_5609d767 | 686.v80ff80875b_82 |
+| ec2 | 1715.vb_9e9e841ca_94 | 2068.vd80935072db_b_ |
+| echarts-api | 5.5.1-4 | 6.1.0-1321.v86c4c5114494 |
+| eddsa-api | 0.3.0-4.v84c6f0f4969e | 0.3.0.1-29.v67e9a_1c969b_b_ |
+| email-ext | 1844.v3ea_a_b_842374a_ | 2038.v7b_8817a_499d9 |
+| emailext-template | 1.5 | 263.v2fe056038c08 |
+| embeddable-build-status | 487.va_0ef04c898a_2 | 666.vcb_0de9eb_43d8 |
+| emoji-symbols-api | 5.v70a_000e95970 | 17.0-57.v8d44b_9a_b_d5ea_ |
+| envinject | 2.919.v009a_a_1067cd0 | 2.941.v351a_20c0a_3ca_ |
+| envinject-api | 1.199.v3ce31253ed13 | 1.241.vdd714803b_403 |
+| extended-choice-parameter | 382.v5697b_32134e8 | 388.ve7b_d0b_920e10 |
+| extended-read-permission | 53.v6499940139e5 | 92.v1b_f0c20b_75db_ |
+| extensible-choice-parameter | 1.8.1 | 255.vfa_41f46828ef |
+| external-monitor-job | 215.v2e88e894db_f8 | 223.vb_fddcf42c9b_3 |
+| favorite | 2.221.v19ca_666b_62f5 | 2.275.v84e8229f6164 |
+| file-parameters | 339.v4b_cc83e11455 | 433.va_0b_80359d54d |
+| flatpickr-api | 4.6.13-15.vf6e534338831 | 4.6.13-32.v60a_51029c136 |
+| font-awesome-api | 6.6.0-2 | 7.3.1-1013.v0835a_879ec6d |
+| forensics-api | 2.7.0 | 4.1977.v0f55b_7ee93a_4 |
+| generic-webhook-trigger | 2.2.5 | 2.5.0 |
+| git | 5.5.2 | 5.11.0 |
+| git-client | 5.0.3 | 6.7.1 |
+| git-parameter | 0.9.19 | 462.463.v496a_59f698e5 |
+| git-server | 126.v0d945d8d2b_39 | 137.ve0060b_432302 |
+| github | 1.40.0 | 1.47.0 |
+| github-api | 1.321-468.v6a_9f5f2d5a_7e | 1.330-492.v3941a_032db_2a_ |
+| github-branch-source | 1807.v50351eb_7dd13 | 1988.v87ea_66346560 |
+| github-oauth | 597.ve0c3480fcb_d0 | 685.v53b_070455063 |
+| github-pullrequest | 0.7.5 | 0.7.5 |
+| gitlab-api | 5.6.0-97.v6603a_83f8690 | 6.3.0-133.v302f2e9feb_85 |
+| gitlab-branch-source | 715.v4c830b_ca_ef95 | 750.v73c84b_04428f |
+| gitlab-oauth | 1.19 | 1.31 |
+| gitlab-plugin | 1.8.2 | 1.2169.v80265e3a_2f4d |
+| google-oauth-plugin | 1.330.vf5e86021cb_ec | 1.346.v712b_a_e0d1e60 |
+| gradle | 2.15 | 2.22.1283.v53b_41fe4cb_d9 |
+| greenballs | 1.15.1 | 1.15.1 |
+| groovy | 457.v99900cb_85593 | 537.v741a_5a_f1b_581 |
+| groovy-postbuild | 267.va_df06de9fa_fa_ | 335.vf10eb_c1b_5e14 |
+| gson-api | 2.11.0-41.v019fcf6125dc | 2.15.0-212.v085f60a_8093b_ |
+| h2-api | 11.1.4.199-30.v1c64e772f3a_c | 11.1.4.199-36.vb_ee07e965744 |
+| handy-uri-templates-2-api | 2.1.8-30.v7e777411b_148 | 2.1.8-38.vcea_5d521d5f3 |
+| hashicorp-vault-plugin | 371.v884a_4dd60fb_6 | 384.vda_86ec66c537 |
+| hidden-parameter | 237.v4b_df26c7a_f0e | 562.v8994966553fc |
+| htmlpublisher | 1.37 | 429 |
+| http_request | 1.19 | 1.659.v1b_9d9e942a_e6 |
+| icon-shim | 3.0.0 | 3.0.0 |
+| instance-identity | 201.vd2a_b_5a_468a_a_6 | 203.v15e81a_1b_7a_38 |
+| ionicons-api | 74.v93d5eb_813d5f | 94.vcc3065403257 |
+| ivy | 2.6 | 609.v66779e68503d |
+| jackson-annotations2-api | – | 2.23-28.v3db_d0f5f2387 (new, for jackson2-api, jackson3-api) |
+| jackson2-api | 2.18.3-396.v93cc2d00b_b_7b_ | 2.22.4-449.v4ee9f4ec4123 |
+| jackson3-api | – | 3.3.0-106.v7fce5d2b_e547 (new, for analysis-model-api, coverage, data-tables-api, echarts-api, forensics-api, junit, pipeline-graph-view, pipeline-utility-steps, theme-manager) |
+| jacoco | 3.3.7 | 3.3.7 |
+| jakarta-activation-api | 2.1.3-1 | 2.1.4-1 |
+| jakarta-mail-api | 2.1.3-1 | 2.1.5-1 |
+| jakarta-xml-bind-api | – | 4.0.9-19.v2b_a_5b_44d9a_1c (new, for gitlab-oauth, gitlab-plugin, jackson2-api, jersey3-api, jobConfigHistory) |
+| javadoc | 280.v050b_5c849f69 | 412.vfb_3b_0b_829063 |
+| javax-activation-api | 1.2.0-7 | 1.2.0-8 |
+| javax-mail-api | 1.6.2-10 | 1.6.2-11 |
+| jaxb | 2.3.9-1 | 2.3.9-143.v5979df3304e6 |
+| jdk-tool | 80.v8a_dee33ed6f0 | 105.v6cc391d48d4c |
+| jenkins-design-language | 1.27.16 | 1.27.26 |
+| jenkins-multijob-plugin | 659.v6633374ec624 | 682.v4ed91b_52d621 |
+| jersey2-api | 2.44-151.v6df377fff741 | 2.48-180.ve47b_264f849b_ |
+| jersey3-api | – | 3.1.11-4.v77818819c2e1 (new, for gitlab-api, gitlab-plugin, jira) |
+| jira | 3.13 | 3.23-e6d2843d355d |
+| jjwt-api | 0.11.5-112.ve82dfb_224b_a_d | 0.13.0-141.vd58b_a_9592b_6c |
+| jnr-posix-api | 3.1.19-2 | 3.2.9-234.vb_cc6781d9b_04 |
+| job-dsl | 1.87 | 3752.vb_199526b_20c3 |
+| job-import-plugin | 3.6 | 143.145.v48f9a_a_6ff384 |
+| jobConfigHistory | 1283.veb_dfb_00b_5ec0 | 1380.v762185b_9a_793 |
+| joda-time-api | 2.13.0-85.vb_64d1c2921f1 | 2.15.1-211.ve499f52b_da_33 |
+| jquery | 1.12.4-3 | 1.12.4-92.v6a_fca_7ffa_079 |
+| jquery-detached | 1.2.1 | 1.2.1 |
+| jquery3-api | 3.7.1-2 | 3.7.1-687.v68d468e40b_30 |
+| jsch | 0.2.16-86.v42e010d9484b_ | 0.2.16-95.v3eecb_55fa_b_78 |
+| json-api | 20240303-41.v94e11e6de726 | 20260814-226.v20f9685d642c |
+| json-path-api | 2.9.0-58.v62e3e85b_a_655 | 3.0.0-236.v4298487c9d01 |
+| jsoup | 1.10.3 | 1.24.1-112.va_e71e68b_60f9 |
+| junit | 1312.v1a_235a_b_94a_31 | 1458.1460.vd53b_087eeb_2c |
+| kubernetes | 4306.vc91e951ea_eb_d | 4560.vc25b_83890c34 |
+| kubernetes-cli | 1.12.1 | 1.375.v8001982544ba |
+| kubernetes-client-api | 6.10.0-240.v57880ce8b_0b_2 | 7.3.1-256.v788a_0b_787114 |
+| kubernetes-credentials | 190.v03c305394deb_ | 207.v492f58828b_ed |
+| ldap | 725.v3cb_b_711b_1a_ef | 825.v2fca_37dd5b_cb_ |
+| locale | 508.vd6a_0b_e8a_c694 | 641.v84f22d75fd8b_ |
+| localization-support | 1.2 | 1.41.v186a_c1569458 |
+| localization-zh-cn | 371.v23851f835d6b_ | 371.v23851f835d6b_ |
+| lockable-resources | 1327.ved786b_a_197e0 | 1612.ve6a_40d240718 |
+| log-parser | 2.3.7 | 3.0.9 |
+| mailer | 488.v0c9639c1a_eb_3 | 534.v1b_36f5864073 |
+| mapdb-api | 1.0.9-40.v58107308b_7a_7 | 1.0.9-44.va_1e1310c9118 |
+| mask-passwords | 173.v6a_077a_291eb_5 | 220.v95819055b_265 |
+| matrix-auth | 3.2.3 | 3.3 |
+| matrix-project | 839.vff91cd7e3a_b_2 | 954.v656d2cf610c4 |
+| maven-plugin | 3.24 | 3.28 |
+| mercurial | 1260.vdfb_723cdcc81 | 1337.vea_68390dca_5b_ |
+| metrics | 4.2.21-458.vcf496cb_839e4 | 4.2.37-494.v06f9a_939d33a_ |
+| mina-sshd-api-common | 2.14.0-143.v2b_362fc39576 | 2.20.1-199.v8ce76b_c93542 |
+| mina-sshd-api-core | 2.14.0-143.v2b_362fc39576 | 2.20.1-199.v8ce76b_c93542 |
+| mina-sshd-api-scp | – | 2.20.1-199.v8ce76b_c93542 (new, for ec2) |
+| monitoring | 1.99.0 | 2.9.1 |
+| msbuild | 1.35 | 1.47 |
+| multiple-scms | 0.8 | 0.8 |
+| naginator | 1.487.v4d280642cded | 1.562.ve5f2cfb_04d45 |
+| netty-api | – | 4.2.18.Final-34.v861b_21a_78c0f (new, for aws-java-sdk2-netty-nio-client, azure-sdk) |
+| nimbus-jose-jwt-api | – | 10.11-15.v24b_c5b_fddeb_d (new, for configuration-as-code) |
+| node-iterator-api | 55.v3b_77d4032326 | 72.vc90e81737df1 |
+| nodejs | 1.6.2 | 1.6.6 |
+| nodelabelparameter | 1.12.0 | 851.vd94e5048d321 |
+| oauth-credentials | 0.653.v14cf2088e950 | 0.668.vb_431feb_d8a_4e |
+| okhttp-api | 4.11.0-172.vda_da_1feeb_c6e | 5.5.0-242.v1482d48d3ea_3 |
+| oss-symbols-api | 75.v337a_1c270ffc | 477.v7197b_eb_3d8b_8 |
+| pam-auth | 1.11 | 1.12 |
+| parameterized-scheduler | 277.v61a_4b_a_49a_c5c | 379.v95c73f233a_df |
+| parameterized-trigger | 806.vf6fff3e28c3e | 893.va_383a_9b_a_4c11 |
+| performance | 962.v95a_4913d332e | 1025.ve64297f8ccb_c |
+| pipeline-aws | 1.45 | 767.v48d5c10b_1899 |
+| pipeline-build-step | 540.vb_e8849e1a_b_d8 | 605.v00486e8f4b_3e |
+| pipeline-github | 2.8-159.09e4403bc62f | 2.8-191.cb_1a_07f10b_a_f |
+| pipeline-github-lib | 61.v629f2cc41d83 | 65.v203688e7727e |
+| pipeline-graph-analysis | 216.vfd8b_ece330ca_ | 254.v0f63a_a_447dca_ |
+| pipeline-graph-view | 243.vc9e11fec486a_ | 1053.v9df19e6ceed2 |
+| pipeline-groovy-lib | 745.vdf6077913de0 | 822.vc95f70dea_db_7 |
+| pipeline-input-step | 508.v584c0e9a_2177 | 568.v0c9db_2652741 |
+| pipeline-maven | 1485.v9a_5a_116d6fb_0 | 1760.v9a_a_e6dcb_0444 |
+| pipeline-maven-api | 1485.v9a_5a_116d6fb_0 | 1760.v9a_a_e6dcb_0444 |
+| pipeline-milestone-step | 119.vdfdc43fc3b_9a_ | 152.v6e22b_8cfc66c |
+| pipeline-model-api | 2.2218.v56d0cda_37c72 | 2.2293.v6e7193cec599 |
+| pipeline-model-declarative-agent | 1.1.1 | 1.1.1 |
+| pipeline-model-definition | 2.2218.v56d0cda_37c72 | 2.2293.v6e7193cec599 |
+| pipeline-model-extensions | 2.2218.v56d0cda_37c72 | 2.2293.v6e7193cec599 |
+| pipeline-rest-api | 2.34 | 2.41 |
+| pipeline-stage-step | 312.v8cd10304c27a_ | 345.va_96187909426 |
+| pipeline-stage-tags-metadata | 2.2218.v56d0cda_37c72 | 2.2293.v6e7193cec599 |
+| pipeline-stage-view | 2.34 | 2.41 |
+| pipeline-utility-steps | 2.18.0 | 3.810.va_7672d206740 |
+| plain-credentials | 183.va_de8f1dd5a_2b_ | 199.v9f8e1f741799 |
+| plugin-util-api | 4.1.0 | 7.1403.vd380b_c42e90c |
+| popper-api | 1.16.1-3 | 1.16.1-3 |
+| popper2-api | 2.11.6-5 | 2.11.6-5 |
+| postbuild-task | 1.9 | 78.v24529f1f5cdb_ |
+| postbuildscript | 3.2.0-550.v88192b_d3e922 | 3.4.1.821.v08352159216f |
+| powershell | 2.1 | 185.v7a_026da_c54ee |
+| prism-api | 1.29.0-18 | 1.30.0-830.v51e96b_cd8df4 |
+| prometheus | 795.v995762102f28 | 873.v054598e6e84d |
+| publish-over | 0.22 | 242.vf56f6892cb_b_a_ |
+| publish-over-ssh | 383.v4eb_4c44da_2dd | 409.v73ca_23a_5b_48e |
+| pubsub-light | 1.18 | 1.19 |
+| rebuild | 332.va_1ee476d8f6d | 344.v805899551b_13 |
+| resource-disposer | 0.24 | 0.25 |
+| role-strategy | 743.v142ea_b_d5f1d3 | 933.veec76415202f |
+| run-condition | 1.7 | 276.v97298f3a_cd51 |
+| saferestart | 0.7 | 131.v257b_a_e7d1116 |
+| saml | 4.464.vea_cb_75d7f5e0 | 4.623.v7875d61cd9f5 |
+| scm-api | 696.v778d637b_a_762 | 732.v830c71a_cfed3 |
+| script-security | 1369.v9b_98a_4e95b_2d | 1436.1438.v3dc5ef7d16f2 |
+| simple-theme-plugin | 196.v96d9592f4efa_ | 230.v8b_fd91b_b_800c |
+| slack | 751.v2e44153c8fe1 | 857.v586f3c9318f2 |
+| snakeyaml-api | 2.3-123.v13484c65210a_ | 2.7-152.vc672728cf536 |
+| snakeyaml-engine-api | – | 3.2-18.v885ed7ff698f (new, for jackson3-api) |
+| sonar | 2.17.2 | 2.19.1 |
+| sse-gateway | 1.27 | 1.29 |
+| ssh | 158.ve2a_e90fb_7319 | 159.v496ca_25e5e82 |
+| ssh-agent | 376.v8933585c69d3 | 433.v9e73d67c3f74 |
+| ssh-credentials | 349.vb_8b_6b_9709f5b_ | 372.va_250881b_08cd |
+| ssh-slaves | 2.973.v0fa_8c0dea_f9f | 3.1097.v868116049892 |
+| ssh-steps | 2.0.68.va_d21a_12a_6476 | 2.0.92.vb_a_0583935f9b_ |
+| sshd | 3.330.vc866a_8389b_58 | 3.384.vc89b_5e138cf9 |
+| structs | 338.v848422169819 | 362.va_b_695ef4fdf9 |
+| subversion | 1269.v53185011cd9f | 1351.v86fb_1d6b_e10e |
+| theme-manager | 262.vc57ee4a_eda_5d | 369.v7cc1d6d0b_601 |
+| thinBackup | 2.1.1 | 2.1.5 |
+| throttle-concurrents | 2.14 | 625.vc8b_e469e9a_b_c |
+| timestamper | 1.27 | 1.30 |
+| token-macro | 400.v35420b_922dcb_ | 477.vd4f0dc3cb_cf1 |
+| trilead-api | 2.147.vb_73cc728a_32e | 2.284.v1974ea_324382 |
+| uno-choice | 2.8.3 | 2.8.11 |
+| variant | 60.v7290fc0eb_b_cd | 70.va_d9f17f859e0 |
+| view-job-filters | 392.v2c0a_4dd46909 | 408.vb_ca_5e798e5b_5 |
+| warnings-ng | 11.7.0 | 13.10461.v563d8a_cf6a_f8 |
+| woodstox-core-api | – | 7.3.0-16.v017f30ed004c (new, for jackson2-api, jackson3-api) |
+| workflow-aggregator | 600.vb_57cdd26fdd7 | 608.v67378e9d3db_1 |
+| workflow-api | 1336.vee415d95c521 | 1429.v7a_1b_efb_a_f7c5 |
+| workflow-basic-steps | 1058.vcb_fc1e3a_21a_9 | 1129.v60e3c7e6654d |
+| workflow-cps | 4000.v5198556e9cea_ | 4403.4405.va_b_cdb_b_d0b_89f |
+| workflow-cps-global-lib | 612.v55f2f80781ef | 636.v3d2c06d018a_6 |
+| workflow-durable-task-step | 1378.v6a_3e903058a_3 | 1479.v56e587f413a_7 |
+| workflow-job | 1400.v7fd111b_ec82f | 1624.ve973eb_34e031 |
+| workflow-multibranch | 773.vc4fe1378f1d5 | 842.v3a_b_59b_57b_e6e |
+| workflow-scm-step | 427.v4ca_6512e7df1 | 487.v41313a_96b_65d |
+| workflow-step-api | 678.v3ee58b_469476 | 724.v538c2362b_dfb_ |
+| workflow-support | 936.v9fa_77211ca_e1 | 1035.v6a_23b_e298a_5d |
+| ws-cleanup | 0.47 | 0.49 |
+| xunit | 3.1.5 | 3.1.7 |
+
+</details>
+
+---
+This report is a plan, not a guarantee: plugins that break on an API change only show it when they are started. Run `jenkins-upgrade dry-run` to start your plugin set on the target version in a throwaway container. If you would rather not do the upgrade alone, keelinfra does Jenkins upgrade checks and upgrades: https://keelinfra.io/jenkins/pricing/

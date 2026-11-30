@@ -1,0 +1,260 @@
+{
+  "from": "2.150.3",
+  "to": "2.580.3",
+  "top": 300,
+  "month": "202603",
+  "baseline": {
+    "core": "2.150.3",
+    "java": 8,
+    "javaReason": null,
+    "image": "jenkins/jenkins:2.150.3",
+    "started": true,
+    "reason": null,
+    "plugins": 304,
+    "upgrading": null,
+    "detached": null,
+    "failed": 0,
+    "broken": 0,
+    "brokenNames": [],
+    "skipped": 0,
+    "skippedWhy": [],
+    "roots": []
+  },
+  "asIs": {
+    "core": "2.580.3",
+    "java": 21,
+    "javaReason": null,
+    "image": "jenkins/jenkins:2.580.3-jdk21",
+    "started": true,
+    "reason": null,
+    "plugins": 304,
+    "upgrading": "2.150.3",
+    "detached": null,
+    "failed": 127,
+    "broken": 7,
+    "brokenNames": [
+      "configurationslicing",
+      "description-setter",
+      "flexible-publish",
+      "ldap",
+      "mailer",
+      "ssh-slaves",
+      "translation"
+    ],
+    "skipped": 0,
+    "skippedWhy": [],
+    "roots": [
+      {
+        "name": "workflow-support",
+        "version": "3.4",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 48
+      },
+      {
+        "name": "junit",
+        "version": "1.28",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 35
+      },
+      {
+        "name": "git-client",
+        "version": "3.2.1",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 15
+      },
+      {
+        "name": "aws-credentials",
+        "version": "1.28.2",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 3
+      },
+      {
+        "name": "config-file-provider",
+        "version": "3.7.2",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 3
+      },
+      {
+        "name": "badge",
+        "version": "1.8",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 1
+      },
+      {
+        "name": "command-launcher",
+        "version": "1.4",
+        "kind": "other",
+        "why": "hudson.util.CyclicGraphDetector$CycleDetectedException: Cycle detected: Plugin:jdk-tool -> Plugin:trilead-api -> Plugin:jaxb -> Plugin:command-launcher -> Plugin:script-security -> Plugin:jdk-tool",
+        "cascade": 0
+      },
+      {
+        "name": "embeddable-build-status",
+        "version": "2.0.4",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "extended-choice-parameter",
+        "version": "346.vd87693c5a_86c",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "extensible-choice-parameter",
+        "version": "1.8.0",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "folder-properties",
+        "version": "1.2.1",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "gerrit-trigger",
+        "version": "2.34.0",
+        "kind": "not-active",
+        "why": "installed but not active after startup",
+        "cascade": 0
+      },
+      {
+        "name": "groovy",
+        "version": "2.4",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "http_request",
+        "version": "1.8.26",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "jaxb",
+        "version": "2.3.0",
+        "kind": "other",
+        "why": "hudson.util.CyclicGraphDetector$CycleDetectedException: Cycle detected: Plugin:jdk-tool -> Plugin:trilead-api -> Plugin:jaxb -> Plugin:command-launcher -> Plugin:script-security -> Plugin:jdk-tool",
+        "cascade": 0
+      },
+      {
+        "name": "jdk-tool",
+        "version": "1.4",
+        "kind": "other",
+        "why": "hudson.util.CyclicGraphDetector$CycleDetectedException: Cycle detected: Plugin:jdk-tool -> Plugin:trilead-api -> Plugin:jaxb -> Plugin:command-launcher -> Plugin:script-security -> Plugin:jdk-tool",
+        "cascade": 0
+      },
+      {
+        "name": "job-dsl",
+        "version": "1.76",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "permissive-script-security",
+        "version": "0.7",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "pipeline-utility-steps",
+        "version": "2.7.1",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      },
+      {
+        "name": "script-security",
+        "version": "1.71",
+        "kind": "other",
+        "why": "hudson.util.CyclicGraphDetector$CycleDetectedException: Cycle detected: Plugin:jdk-tool -> Plugin:trilead-api -> Plugin:jaxb -> Plugin:command-launcher -> Plugin:script-security -> Plugin:jdk-tool",
+        "cascade": 0
+      },
+      {
+        "name": "trilead-api",
+        "version": "1.0.3",
+        "kind": "other",
+        "why": "hudson.util.CyclicGraphDetector$CycleDetectedException: Cycle detected: Plugin:jdk-tool -> Plugin:trilead-api -> Plugin:jaxb -> Plugin:command-launcher -> Plugin:script-security -> Plugin:jdk-tool",
+        "cascade": 0
+      },
+      {
+        "name": "uno-choice",
+        "version": "2.2.2",
+        "kind": "other",
+        "why": "Required plugin is disabled: Script Security Plugin (script-security)",
+        "cascade": 0
+      }
+    ]
+  },
+  "stops": [
+    {
+      "core": "2.346.3",
+      "java": 11,
+      "javaReason": "gradle needs Java 11 or newer",
+      "image": "jenkins/jenkins:2.346.3-jdk11",
+      "started": true,
+      "reason": null,
+      "plugins": 341,
+      "upgrading": "2.150.3",
+      "detached": null,
+      "failed": 0,
+      "broken": 0,
+      "brokenNames": [],
+      "skipped": 0,
+      "skippedWhy": [],
+      "roots": [],
+      "planJava": 8
+    },
+    {
+      "core": "2.541.3",
+      "java": 17,
+      "javaReason": null,
+      "image": "jenkins/jenkins:2.541.3-jdk17",
+      "started": true,
+      "reason": null,
+      "plugins": 390,
+      "upgrading": "2.346.3",
+      "detached": null,
+      "failed": 0,
+      "broken": 0,
+      "brokenNames": [],
+      "skipped": 0,
+      "skippedWhy": [],
+      "roots": [],
+      "planJava": 17
+    },
+    {
+      "core": "2.580.3",
+      "java": 21,
+      "javaReason": null,
+      "image": "jenkins/jenkins:2.580.3-jdk21",
+      "started": true,
+      "reason": null,
+      "plugins": 393,
+      "upgrading": "2.541.3",
+      "detached": null,
+      "failed": 0,
+      "broken": 0,
+      "brokenNames": [],
+      "skipped": 0,
+      "skippedWhy": [],
+      "roots": [],
+      "planJava": 21
+    }
+  ],
+  "planProblems": 0
+}

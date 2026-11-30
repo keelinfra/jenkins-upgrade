@@ -1,0 +1,61 @@
+{
+  "from": "2.568.3",
+  "to": "2.580.3",
+  "top": 300,
+  "month": "202603",
+  "baseline": {
+    "core": "2.568.3",
+    "java": 21,
+    "javaReason": null,
+    "image": "jenkins/jenkins:2.568.3-jdk21",
+    "started": true,
+    "reason": null,
+    "plugins": 319,
+    "upgrading": null,
+    "detached": null,
+    "failed": 0,
+    "broken": 0,
+    "brokenNames": [],
+    "skipped": 0,
+    "skippedWhy": [],
+    "roots": []
+  },
+  "asIs": {
+    "core": "2.580.3",
+    "java": 21,
+    "javaReason": null,
+    "image": "jenkins/jenkins:2.580.3-jdk21",
+    "started": true,
+    "reason": null,
+    "plugins": 319,
+    "upgrading": "2.568.3",
+    "detached": null,
+    "failed": 0,
+    "broken": 0,
+    "brokenNames": [],
+    "skipped": 0,
+    "skippedWhy": [],
+    "roots": []
+  },
+  "stops": [
+    {
+      "core": "2.580.3",
+      "java": 21,
+      "javaReason": null,
+      "image": "jenkins/jenkins:2.580.3-jdk21",
+      "started": true,
+      "reason": null,
+      "plugins": 319,
+      "upgrading": "2.568.3",
+      "detached": null,
+      "failed": 0,
+      "broken": 0,
+      "brokenNames": [],
+      "skipped": 0,
+      "skippedWhy": [],
+      "roots": [],
+      "planJava": 21
+    }
+  ],
+  "planProblems": 0
+}
