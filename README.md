@@ -136,7 +136,7 @@ curl -fsSL https://github.com/keelinfra/jenkins-upgrade/releases/latest/download
 
 It downloads the binary for your system from the latest release, checks it against
 the release's `sha256sums.txt`, and installs it in `/usr/local/bin`, or `~/.local/bin`
-when that is not writable. `sh -s -- --dir DIR --version 0.1.0` chooses the place and
+when that is not writable. `sh -s -- --dir DIR --version 0.2.0` chooses the place and
 the release. On Windows, download `jenkins-upgrade_windows_amd64.exe` from the
 [releases](https://github.com/keelinfra/jenkins-upgrade/releases). It is one
 static binary with no dependencies; `dry-run` also needs Docker. With Go 1.24 or newer,
