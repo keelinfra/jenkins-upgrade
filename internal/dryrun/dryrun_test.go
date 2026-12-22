@@ -436,6 +436,23 @@ func TestAttribute(t *testing.T) {
 	}
 }
 
+// Jenkins names the class as a Guice key when it loads but creating the
+// extension fails.
+func TestAttributeGuiceKey(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "nodejs.jpi"), pluginFile(t, "", []string{"jenkins/plugins/nodejs/tools/NodeJSInstaller$DescriptorImpl.class"}, nil), 0o644)
+	failed, errs := ParseLog(`2026-11-30 11:41:45.001+0000 [id=41]	WARNING	h.ExtensionFinder$GuiceFinder$FaultTolerantScope$1#error: Failed to instantiate Key[type=jenkins.plugins.nodejs.tools.NodeJSInstaller$DescriptorImpl, annotation=[none]]; skipping this component
+java.lang.ClassNotFoundException: org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
+`)
+	if len(failed) != 0 || len(errs) != 1 {
+		t.Fatalf("failed = %+v, errs = %q", failed, errs)
+	}
+	broken, rest := Attribute(errs, dir, nil)
+	if len(broken) != 1 || broken[0].Name != "nodejs" || len(rest) != 0 {
+		t.Errorf("broken = %+v, rest = %q", broken, rest)
+	}
+}
+
 func TestWriteTar(t *testing.T) {
 	dir := t.TempDir()
 	writeTree(t, dir, map[string]string{"ref/a.txt": "hello", "ref/sub/b.txt": "b"})

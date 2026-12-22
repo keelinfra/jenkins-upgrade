@@ -632,7 +632,10 @@ func probeReasons(causes []string) []string {
 	return out
 }
 
-var failedToLoadClass = regexp.MustCompile(`(?:Failed to load|Failed to scout|Failed to instantiate|Failed to resolve class|Failed to inject)\s+(?:class\s+)?([A-Za-z_$][\w$]*(?:\.[\w$]+)+)`)
+// failedToLoadClass finds the class in an extension error. Guice names it as
+// "Failed to instantiate Key[type=<class>, annotation=[none]]; skipping this
+// component" when the class loads but creating the extension fails.
+var failedToLoadClass = regexp.MustCompile(`(?:Failed to load|Failed to scout|Failed to instantiate|Failed to resolve class|Failed to inject)\s+(?:class\s+|Key\[type=)?([A-Za-z_$][\w$]*(?:\.[\w$]+)+)`)
 
 // attribute moves log errors that name a class to the plugin that ships the
 // class; the rest stay general errors.
