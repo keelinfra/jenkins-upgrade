@@ -74,7 +74,9 @@ plan      works out the path, the plugin versions for each step, and what the
           --runbook it also writes the commands for the upgrade and the rollback.
 dry-run   starts the target Jenkins in Docker, without network, with your plugin
           set and optionally a copy of your configuration (--home), and says what
-          failed, why, and what to do about it.
+          failed, why, and what to do about it. With --home it also checks your
+          pipelines: what each job's last successful build ran, compiled and its
+          steps looked up on the target, without running anything.
 download  fetches the plugins of one plan step, checking checksums, before the window.
 probe     prints the Groovy init script that records what Jenkins loaded as it
           starts; with --quiet it also starts Jenkins in quiet mode (no builds).
@@ -329,6 +331,7 @@ func (e *env) cmdNext(ctx context.Context, args []string) (int, error) {
 	sf.register(fs)
 	home := fs.String("home", "", "JENKINS_HOME, or a copy or backup of it: read the core and plugins from it, and rehearse with its configuration")
 	casc := fs.String("casc", "", "Configuration as Code file or directory to load in the rehearsal, if the controller reads it from outside JENKINS_HOME")
+	noPipelines := fs.Bool("no-pipelines", false, "with --home: do not check the pipelines (what each job's last successful build ran)")
 	noRehearse := fs.Bool("no-rehearse", false, "only pick the step; do not start it in Docker")
 	timeout := fs.Duration("timeout", 10*time.Minute, "how long Jenkins may take to start in the rehearsal")
 	outDir := fs.String("out-dir", "", "keep the rehearsal's Jenkins log here")
@@ -377,7 +380,7 @@ func (e *env) cmdNext(ctx context.Context, args []string) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		o := dryrun.Options{Core: core, Plugins: picks, PreferJava: java, Home: *home, CasC: *casc, OutDir: *outDir, Timeout: *timeout, Progress: e.stderr}
+		o := dryrun.Options{Core: core, Plugins: picks, PreferJava: java, Home: *home, NoPipelines: *noPipelines, CasC: *casc, OutDir: *outDir, Timeout: *timeout, Progress: e.stderr}
 		if st.Kind == next.Core {
 			o.Upgrading = st.From
 		}
@@ -491,6 +494,7 @@ func (e *env) cmdDryRun(ctx context.Context, args []string) (int, error) {
 	step := fs.Int("step", -1, "with --plan: rehearse this step instead of the target (1 is the first core upgrade)")
 	resolve := fs.Bool("resolve", false, "with --plugins-file: move each plugin to the newest release --core can load first (default: use the versions as given)")
 	home := fs.String("home", "", "JENKINS_HOME (or a copy of it) whose configuration to rehearse: jobs, folders, nodes, credentials and settings, without build records")
+	noPipelines := fs.Bool("no-pipelines", false, "with --home: do not check the pipelines (what each job's last successful build ran)")
 	casc := fs.String("casc", "", "Configuration as Code file or directory to load, if the controller reads it from outside JENKINS_HOME")
 	java := fs.Int("java", 0, "Java version of the image (default: the oldest the core and the plugins support)")
 	image := fs.String("image", "", "base image instead of jenkins/jenkins:<core>-jdk<N>")
@@ -503,7 +507,7 @@ func (e *env) cmdDryRun(ctx context.Context, args []string) (int, error) {
 	if err := fs.Parse(args); err != nil {
 		return 0, err
 	}
-	o := dryrun.Options{Home: *home, CasC: *casc, Java: *java, Image: *image, Upgrading: *from, OutDir: *outDir, Timeout: *timeout, Keep: *keep, Progress: e.stderr}
+	o := dryrun.Options{Home: *home, NoPipelines: *noPipelines, CasC: *casc, Java: *java, Image: *image, Upgrading: *from, OutDir: *outDir, Timeout: *timeout, Keep: *keep, Progress: e.stderr}
 	if sf.cache != "" {
 		o.CacheDir = filepath.Join(sf.cache, "plugins")
 	}

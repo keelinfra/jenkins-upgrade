@@ -61,8 +61,10 @@ type Options struct {
 	// version from its own war. A copied Home brings its own.
 	Upgrading string
 	// Home is a JENKINS_HOME whose configuration (not its build records)
-	// is copied into the rehearsal.
-	Home string
+	// is copied into the rehearsal. The pipelines of its jobs are checked
+	// too, from what their last successful build ran, unless NoPipelines.
+	Home        string
+	NoPipelines bool
 	// CasC is a Configuration as Code file or directory to load, when the
 	// controller reads it from outside JENKINS_HOME.
 	CasC string
@@ -102,6 +104,8 @@ type Result struct {
 	LogFile   string   `json:"logFile,omitempty"`
 	// Home is set when a real configuration was rehearsed.
 	Home *HomeResult `json:"home,omitempty"`
+	// Pipelines is set when the configuration had Pipeline builds to check.
+	Pipelines *PipelineResult `json:"pipelines,omitempty"`
 }
 
 // HomeResult is what happened to a real configuration.
@@ -133,6 +137,9 @@ func (r *Result) OK() bool {
 		return false
 	}
 	if r.Home != nil && (len(r.Home.Missing) > 0 || len(r.Home.Unreadable) > 0) {
+		return false
+	}
+	if r.Pipelines != nil && len(r.Pipelines.Problems) > 0 {
 		return false
 	}
 	return true
@@ -186,6 +193,13 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 		}
 		expectedItems = hc.Items
 		res.Home = &HomeResult{Source: o.Home, Files: hc.Files, Items: len(hc.Items), CopyErrs: hc.Skipped}
+		if !o.NoPipelines {
+			pc := copyPipelines(o.Home, ref)
+			if pc.Jobs > 0 || len(pc.Skipped) > 0 {
+				o.logf("copied what the last successful build of %d pipelines ran", pc.Jobs)
+				res.Pipelines = &PipelineResult{PipelineCopy: *pc}
+			}
+		}
 	}
 	casc := ""
 	if o.CasC != "" {
@@ -318,6 +332,21 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 			probe = p
 		}
 	}
+	// The pipeline check runs after the final report and writes it again.
+	if probe != nil && probe.Completed && res.Pipelines != nil && res.Pipelines.Jobs > 0 && probe.Pipelines == nil {
+		o.logf("checking %d pipelines", res.Pipelines.Jobs)
+		until := time.Now().Add(pipelineWait)
+		for probe.Pipelines == nil && time.Now().Before(until) {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(probePoll):
+			}
+			if p, err := o.readProbe(ctx, name, work); err == nil && p.Completed {
+				probe = p
+			}
+		}
+	}
 
 	versions := map[string]string{}
 	for _, p := range o.Plugins {
@@ -374,6 +403,19 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 		}
 	}
 
+	if res.Pipelines != nil && probe != nil && probe.Pipelines != nil {
+		res.Pipelines.Done = true
+		res.Pipelines.Checked = len(probe.Pipelines)
+		for _, c := range probe.Pipelines {
+			if c.Error != "" {
+				res.Pipelines.Skipped = append(res.Pipelines.Skipped, c.Job+": "+c.Error)
+			}
+			if c.Broken() {
+				res.Pipelines.Problems = append(res.Pipelines.Problems, c)
+			}
+		}
+	}
+
 	if n := len(res.Errors); n > maxErrors {
 		res.Errors = append(res.Errors[:maxErrors:maxErrors], fmt.Sprintf("and %d more errors in the log", n-maxErrors))
 	}
@@ -400,7 +442,9 @@ const maxErrors = 40
 var (
 	startPoll = 2 * time.Second
 	probePoll = time.Second
-	retryWait = 2 * time.Second
+	// pipelineWait is how long Jenkins may take to check the pipelines.
+	pipelineWait = 10 * time.Minute
+	retryWait    = 2 * time.Second
 )
 
 // rehearsalNoise are administrator warnings a rehearsal shows because it has
@@ -458,6 +502,8 @@ type Probe struct {
 		Name string `json:"name"`
 	} `json:"monitors"`
 	ProbeErrors []string `json:"probeErrors"`
+	// Pipelines is nil until the pipeline check is done.
+	Pipelines []PipelineCheck `json:"pipelines"`
 }
 
 func (o *Options) readProbe(ctx context.Context, container, work string) (*Probe, error) {

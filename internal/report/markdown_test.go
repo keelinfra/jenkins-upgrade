@@ -281,3 +281,38 @@ func TestWriteErrors(t *testing.T) {
 		t.Errorf("Rehearsal: %v", err)
 	}
 }
+
+func TestRehearsalPipelines(t *testing.T) {
+	broken := dryrun.PipelineCheck{Job: "team/app", Build: "12", MissingSteps: []string{"org.example.ReadJSONStep"}}
+	broken.Compile = append(broken.Compile, struct {
+		Script string `json:"script"`
+		Error  string `json:"error"`
+	}{"library abc/vars/deploy.groovy", "unable to resolve class org.example.FileWrapper"})
+	r := &dryrun.Result{Core: "2.580.3", Image: "i", Plugins: 2, Started: true, StartupSeconds: 20,
+		Home:      &dryrun.HomeResult{Source: "/h", Items: 2, Loaded: 2},
+		Pipelines: &dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 3, Libraries: 1, Skipped: []string{"odd: boom"}}, Checked: 3, Done: true, Problems: []dryrun.PipelineCheck{broken}},
+	}
+	var b strings.Builder
+	if err := Rehearsal(&b, r); err != nil {
+		t.Fatal(err)
+	}
+	contains(t, b.String(), "every plugin loaded, but 1 pipeline would break** (below).",
+		"## Your pipelines", "Took what the last successful build of 3 pipelines ran", "1 shared library version", "**1 pipeline of 3 would break:**",
+		"| team/app | step `org.example.ReadJSONStep` ran in build #12 and no longer exists", "<br>library abc/vars/deploy.groovy does not compile: unable to resolve class org.example.FileWrapper |",
+		"Not checked: odd: boom.", "steps its last build did not reach")
+
+	for _, c := range []struct {
+		pl      dryrun.PipelineResult
+		started bool
+		want    string
+	}{
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2}, Checked: 2, Done: true}, true, "All 2 still compile, and every step they ran still exists."},
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2}}, true, "did not finish the check in time"},
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2}}, false, "Jenkins did not start, so they were not checked."},
+	} {
+		pl := c.pl
+		b.Reset()
+		Rehearsal(&b, &dryrun.Result{Core: "2.580.3", Image: "i", Started: c.started, Reason: "x", Pipelines: &pl})
+		contains(t, b.String(), c.want)
+	}
+}

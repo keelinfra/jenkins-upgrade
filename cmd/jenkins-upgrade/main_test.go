@@ -820,7 +820,7 @@ func TestNext(t *testing.T) {
 		z.Close()
 		write(t, filepath.Join(home, "plugins", name+".jpi"), b.String())
 	}
-	r = cli(nil, append([]string{"next", "--home", home, "--no-rehearse"}, src...)...)
+	r = cli(nil, append([]string{"next", "--home", home, "--no-rehearse", "--no-pipelines"}, src...)...)
 	r.wantCode(t, 0)
 	contains(t, "report", r.stdout, "**Upgrade Jenkins 2.462.3 → 2.479.3.**")
 

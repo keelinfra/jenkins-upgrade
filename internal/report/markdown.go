@@ -286,6 +286,8 @@ func Rehearsal(w io.Writer, r *dryrun.Result) error {
 		b.WriteString(" Upgrading a controller with this set would break the jobs that use them.\n\n")
 	case len(r.Broken) > 0:
 		fmt.Fprintf(b, "**Jenkins started in %.0fs and every plugin loaded, but %d loaded only in part.**\n\n", r.StartupSeconds, len(r.Broken))
+	case r.Pipelines != nil && len(r.Pipelines.Problems) > 0 && (r.Home == nil || len(r.Home.Missing)+len(r.Home.Unreadable) == 0):
+		fmt.Fprintf(b, "**Jenkins started in %.0fs and every plugin loaded, but %s would break** (below).\n\n", r.StartupSeconds, words.Count(len(r.Pipelines.Problems), "pipeline"))
 	default:
 		fmt.Fprintf(b, "**Jenkins started in %.0fs and every plugin loaded, but your configuration did not come back whole** (below).\n\n", r.StartupSeconds)
 	}
@@ -339,6 +341,9 @@ func Rehearsal(w io.Writer, r *dryrun.Result) error {
 		if len(h.CopyErrs) > 0 {
 			fmt.Fprintf(b, "Could not copy %s, so they were not rehearsed: %s\n\n", words.Count(len(h.CopyErrs), "file"), list(h.CopyErrs, 10))
 		}
+	}
+	if pl := r.Pipelines; pl != nil {
+		pipelineSection(b, r)
 	}
 	if len(r.Skipped) > 0 {
 		fmt.Fprintf(b, "Not rehearsed (could not be downloaded): %s.\n\n", strings.Join(r.Skipped, "; "))
@@ -399,4 +404,39 @@ func ints(xs []int) string {
 		s[i] = fmt.Sprint(x)
 	}
 	return strings.Join(s, ", ")
+}
+
+// pipelineSection says what the pipeline check found: each pipeline's last
+// successful build, compiled and its steps looked up on the new version.
+func pipelineSection(b *strings.Builder, r *dryrun.Result) {
+	pl := r.Pipelines
+	b.WriteString("## Your pipelines\n\n")
+	fmt.Fprintf(b, "Took what the last successful build of %s ran (the Jenkinsfile, scripts it loaded, %s and the steps it executed), and checked it on Jenkins %s without running anything.",
+		words.Count(pl.Jobs, "pipeline"), words.CountOf(pl.Libraries, "shared library version", "shared library versions"), r.Core)
+	switch {
+	case !r.Started:
+		b.WriteString(" Jenkins did not start, so they were not checked.\n\n")
+	case !pl.Done:
+		b.WriteString(" Jenkins did not finish the check in time; run the rehearsal again with a longer --timeout.\n\n")
+	case len(pl.Problems) == 0:
+		fmt.Fprintf(b, " All %d still compile, and every step they ran still exists.\n\n", pl.Checked)
+	default:
+		fmt.Fprintf(b, " **%s of %d would break:**\n\n", words.Count(len(pl.Problems), "pipeline"), pl.Checked)
+		b.WriteString("| Pipeline | What would break |\n|---|---|\n")
+		for _, c := range pl.Problems {
+			var why []string
+			for _, id := range c.MissingSteps {
+				why = append(why, fmt.Sprintf("step `%s` ran in build #%s and no longer exists: the plugin that provided it is gone, failed to load or renamed it", id, c.Build))
+			}
+			for _, ce := range c.Compile {
+				why = append(why, fmt.Sprintf("%s does not compile: %s", ce.Script, ce.Error))
+			}
+			fmt.Fprintf(b, "| %s | %s |\n", cell(c.Job), cell(strings.Join(why, "\n")))
+		}
+		b.WriteString("\nThey worked on the version the controller runs: their last build succeeded.\n\n")
+	}
+	if len(pl.Skipped) > 0 {
+		fmt.Fprintf(b, "Not checked: %s.\n\n", list(pl.Skipped, 10))
+	}
+	b.WriteString("A pipeline that compiles and finds its steps can still behave differently at run time, and steps its last build did not reach (a branch not taken) are only compiled, not looked up.\n\n")
 }
