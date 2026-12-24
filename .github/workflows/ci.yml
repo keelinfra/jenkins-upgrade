@@ -20,9 +20,13 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
       - run: go test ./...
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
       - name: Lint Jenkinsfiles
         # examples/weekly/Jenkinsfile is copied as is by users: keep it valid.
-        run: pipx run --spec jenkins-lint==2.6.1 jenkins-lint --output-format github .
+        # Always the newest jenkins-lint, on purpose.
+        run: uvx jenkins-lint@latest --output-format github .
       - run: go build ./cmd/jenkins-upgrade
       - name: Release build and install.sh
         run: |
