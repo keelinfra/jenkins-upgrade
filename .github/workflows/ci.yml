@@ -20,6 +20,9 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
       - run: go test ./...
+      - name: Lint Jenkinsfiles
+        # examples/weekly/Jenkinsfile is copied as is by users: keep it valid.
+        run: pipx run --spec jenkins-lint==2.6.1 jenkins-lint --output-format github .
       - run: go build ./cmd/jenkins-upgrade
       - name: Release build and install.sh
         run: |
