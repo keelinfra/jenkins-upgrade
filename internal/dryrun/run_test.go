@@ -613,3 +613,84 @@ func TestRunCancelled(t *testing.T) {
 		t.Errorf("while waiting for the probe: %v", err)
 	}
 }
+
+// With a home that has Pipeline builds, the rehearsal copies what they ran
+// and waits for the probe's pipeline check, which comes after its final
+// report. A pipeline that would break makes the rehearsal fail.
+func TestRunChecksPipelines(t *testing.T) {
+	fastWaits(t)
+	d := newFakeDocker(t)
+	d.set("images", "jenkins/jenkins:2.580.1-jdk21\n")
+	d.set("jenkins.log", upLine)
+	d.set("probe.2.json", `{"completed":true,"plugins":[],"items":["jobs/app","jobs/lib"]}`) // read 1 is the copy in
+	d.set("probe.json", `{"completed":true,"plugins":[],"items":["jobs/app","jobs/lib"],"pipelines":[
+		{"job":"app","build":"2","scripts":2,"compile":[],"missingSteps":["org.example.ReadJSONStep"]},
+		{"job":"lib","build":"1","scripts":1,"compile":[],"missingSteps":[]},
+		{"job":"odd","build":"1","scripts":0,"error":"java.io.IOException: boom"}]}`)
+	home := t.TempDir()
+	writeTree(t, home, map[string]string{
+		"config.xml":                  "<hudson/>",
+		"jobs/app/config.xml":         "<flow-definition/>",
+		"jobs/app/builds/permalinks":  "lastSuccessfulBuild 2\n",
+		"jobs/app/builds/2/build.xml": buildXML("SUCCESS", "node { readJSON text: '{}' }"),
+		"jobs/lib/config.xml":         "<flow-definition/>",
+		"jobs/lib/builds/permalinks":  "lastSuccessfulBuild 1\n",
+		"jobs/lib/builds/1/build.xml": buildXML("SUCCESS", "echo 'x'"),
+	})
+	var progress bytes.Buffer
+	res, err := Run(context.Background(), Options{Core: "2.580.1", Home: home, Docker: d.path(), Progress: &progress})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pl := res.Pipelines
+	if pl == nil || pl.Jobs != 2 || pl.Checked != 3 || !pl.Done || len(pl.Problems) != 1 || pl.Problems[0].Job != "app" ||
+		!reflect.DeepEqual(pl.Skipped, []string{"odd: java.io.IOException: boom"}) {
+		t.Fatalf("pipelines = %+v", pl)
+	}
+	if res.OK() {
+		t.Error("a pipeline that would break fails the rehearsal")
+	}
+	if got := d.refFile("ref/" + PipelinesDir + "/1/Jenkinsfile.groovy"); got != "node { readJSON text: '{}' }" {
+		t.Errorf("copied script = %q", got)
+	}
+	if _, ok := d.refTar()["ref/jobs/app/builds/2/build.xml"]; ok {
+		t.Error("build records stay out of the rehearsal's jobs")
+	}
+	for _, want := range []string{"copied what the last successful build of 2 pipelines ran", "checking 2 pipelines"} {
+		if !strings.Contains(progress.String(), want) {
+			t.Errorf("progress lacks %q:\n%s", want, progress.String())
+		}
+	}
+
+	// A check that does not finish in time is reported as not done.
+	old := pipelineWait
+	pipelineWait = 10 * time.Millisecond
+	t.Cleanup(func() { pipelineWait = old })
+	d = newFakeDocker(t)
+	d.set("images", "jenkins/jenkins:2.580.1-jdk21\n")
+	d.set("jenkins.log", upLine)
+	d.set("probe.json", `{"completed":true,"plugins":[],"items":["jobs/app","jobs/lib"]}`)
+	res, err = Run(context.Background(), Options{Core: "2.580.1", Home: home, Docker: d.path()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Pipelines == nil || res.Pipelines.Done || res.Pipelines.Checked != 0 || !res.OK() {
+		t.Fatalf("pipelines = %+v, ok = %v", res.Pipelines, res.OK())
+	}
+
+	// --no-pipelines leaves them out.
+	d = newFakeDocker(t)
+	d.set("images", "jenkins/jenkins:2.580.1-jdk21\n")
+	d.set("jenkins.log", upLine)
+	d.set("probe.json", `{"completed":true,"plugins":[],"items":["jobs/app","jobs/lib"]}`)
+	res, err = Run(context.Background(), Options{Core: "2.580.1", Home: home, NoPipelines: true, Docker: d.path()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Pipelines != nil {
+		t.Errorf("pipelines = %+v", res.Pipelines)
+	}
+	if _, ok := d.refTar()["ref/"+PipelinesDir+"/1/Jenkinsfile.groovy"]; ok {
+		t.Error("nothing copied with NoPipelines")
+	}
+}

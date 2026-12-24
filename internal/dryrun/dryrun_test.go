@@ -340,6 +340,9 @@ func TestProbeScript(t *testing.T) {
 	if !strings.HasPrefix(quiet, "// Start quiet:") || !strings.Contains(quiet, "jenkins.model.Jenkins.get().doQuietDown()\n\n// Written by") {
 		t.Errorf("quiet probe script starts %q", quiet[:200])
 	}
+	if !bytes.Contains(plain, []byte("'"+PipelinesDir+"'")) {
+		t.Error("the probe script must look for the pipelines in " + PipelinesDir)
+	}
 	if !bytes.Equal(ProbeScript(false), plain) {
 		t.Error("the quiet script must not change the plain one")
 	}

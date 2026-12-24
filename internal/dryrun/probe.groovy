@@ -24,6 +24,13 @@ def where = { k ->
     return String.valueOf(k)
 }
 
+def write = { Map out ->
+    def f = new File(instance().rootDir, 'jenkins-upgrade-probe.json')
+    def tmp = new File(f.path + '.tmp')
+    tmp.text = JsonOutput.toJson(out)
+    tmp.renameTo(f)
+}
+
 def collect = { boolean done ->
     def out = [completed: done]
     def errors = []
@@ -66,10 +73,64 @@ def collect = { boolean done ->
         errors << t.toString()
     }
     out.probeErrors = errors
-    def f = new File(instance().rootDir, 'jenkins-upgrade-probe.json')
-    def tmp = new File(f.path + '.tmp')
-    tmp.text = JsonOutput.toJson(out)
-    tmp.renameTo(f)
+    write(out)
+    out
+}
+
+// checkPipelines looks at the pipelines jenkins-upgrade copied from the
+// last successful build of each job (only in a rehearsal; a real controller
+// has no such directory). It runs nothing: it compiles each script, with
+// the shared library code that build used, and looks up every step that
+// build ran. What fails here worked on the version the controller runs.
+def checkPipelines = { File dir ->
+    def j = instance()
+    def libs = new File(dir, 'libs')
+    def results = []
+    dir.listFiles().findAll { it.isDirectory() && it.name ==~ /\d+/ }.sort { it.name as int }.each { d ->
+        def r = [job: '', build: '', scripts: 0, compile: [], missingSteps: []]
+        try {
+            def meta = new File(d, 'job.txt').readLines()
+            r.job = meta[0]
+            r.build = meta.size() > 1 ? meta[1] : ''
+            def gcl = new GroovyClassLoader(j.pluginManager.uberClassLoader)
+            def vars = []
+            new File(d, 'libs.txt').with { f -> f.exists() ? f.readLines() : [] }.findAll { it }.each { lib ->
+                def src = new File(new File(libs, lib), 'src')
+                if (src.isDirectory()) gcl.addClasspath(src.path)
+                def v = new File(new File(libs, lib), 'vars')
+                if (v.isDirectory()) v.eachFile { if (it.name.endsWith('.groovy')) vars << it }
+            }
+            def scripts = []
+            d.eachFileRecurse { if (it.isFile() && it.name.endsWith('.groovy')) scripts << it }
+            scripts.addAll(vars)
+            scripts.each { f ->
+                r.scripts++
+                def cc = new org.codehaus.groovy.control.CompilerConfiguration()
+                def ic = new org.codehaus.groovy.control.customizers.ImportCustomizer()
+                ic.addImports('org.jenkinsci.plugins.workflow.libs.Library')
+                cc.addCompilationCustomizers(ic)
+                def cu = new org.codehaus.groovy.control.CompilationUnit(cc, null, gcl)
+                cu.addSource(f.name, f.text)
+                try {
+                    cu.compile(org.codehaus.groovy.control.Phases.CLASS_GENERATION)
+                } catch (Throwable t) {
+                    def name = f.path.startsWith(libs.path) ? 'library ' + libs.toPath().relativize(f.toPath()) : d.toPath().relativize(f.toPath()).toString()
+                    def msg = (t.message ?: t.toString()).readLines().findAll { it.trim() && !it.startsWith('startup failed') }.take(4).join(' ')
+                    r.compile << [script: name, error: msg]
+                }
+            }
+            def steps = new File(d, 'steps.txt')
+            if (steps.exists()) {
+                steps.readLines().findAll { it }.each { id ->
+                    if (j.getDescriptor(id) == null) r.missingSteps << id
+                }
+            }
+        } catch (Throwable t) {
+            r.error = t.toString()
+        }
+        results << r
+    }
+    results
 }
 
 // asSystem runs body with full rights. Without them, getAllItems leaves out
@@ -98,5 +159,17 @@ Thread.start('jenkins-upgrade-probe') {
         sleep(500)
     }
     sleep(3000)
-    asSystem { collect(true) }
+    asSystem {
+        def out = collect(true)
+        def dir = new File(instance().rootDir, 'jenkins-upgrade-pipelines')
+        if (dir.isDirectory()) {
+            try {
+                out.pipelines = checkPipelines(dir)
+            } catch (Throwable t) {
+                out.probeErrors << ('pipelines: ' + t)
+                out.pipelines = []
+            }
+            write(out)
+        }
+    }
 }

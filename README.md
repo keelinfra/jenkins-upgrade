@@ -107,6 +107,15 @@ connected with [Agent8](https://github.com/keelinfra/agent8).
    that needs a newer core or Java, a missing or too old dependency, a plugin built
    for the pre-Jakarta servlet API, the jobs that would disappear and the plugin
    they need, the settings Jenkins could no longer read.
+
+   With `--home` it also checks your pipelines, without running any. From the last
+   successful build of each Pipeline job it takes what that build ran: the
+   Jenkinsfile, the scripts it loaded, the shared library code and the steps it
+   executed. Jenkins already keeps all of it in the build record, so there is no Git
+   checkout and no credential. On the target version, every script must still
+   compile and every step must still exist. A pipeline that fails either check
+   worked before the upgrade and would break after it, for example a step whose
+   plugin is gone or a class a library imports that a plugin removed.
 3. **verify** checks the real controller right after the upgrade against a
    snapshot from before (plugins, jobs and folders, agents, settings) and says GO or
    ROLL BACK, and why.
@@ -123,7 +132,7 @@ jenkins-upgrade next --home /var/lib/jenkins -o next.md --runbook runbook.md --i
 ```
 
 It reads the core and plugins from JENKINS_HOME (or a copy or backup of it), picks the next
-small step, and rehearses it with your configuration in a throwaway container:
+small step, and rehearses it with your configuration and pipelines in a throwaway container:
 
 - **Plugins first.** Any plugin with a newer release the running core can load: the step
   updates plugins and leaves the core alone.
@@ -260,7 +269,11 @@ security warning no release fixes. Corrections and new entries are welcome as pu
   `--network none`. With `--home`, the configuration files of JENKINS_HOME, including
   `secret.key` and `secrets/` so credentials still decrypt, are copied into the
   container (no image is built); the container and its work directory are removed
-  afterwards unless you pass `--keep`.
+  afterwards unless you pass `--keep`. For the pipeline check it reads one build of
+  each Pipeline job, its last successful one, and takes only the scripts in
+  `build.xml`, the step names from its flow nodes and the shared library code in
+  `libs/`. It copies nothing else: no build logs, artifacts or parameters. `--no-pipelines` skips
+  the check.
 - The probe script writes one file, `jenkins-upgrade-probe.json`, into
   JENKINS_HOME. With `--quiet` it also puts Jenkins into quiet mode; nothing else.
 
@@ -268,9 +281,11 @@ security warning no release fixes. Corrections and new entries are welcome as pu
 
 ## Limits
 
-- A plugin that loads can still break at run time: a pipeline step, a UI page, an
-  integration. The rehearsal tells you what fails at startup, which is where most
-  upgrade breakage shows, not everything.
+- A plugin that loads can still break at run time: a step that behaves differently,
+  a UI page, an integration. The rehearsal tells you what fails at startup, and which
+  pipelines would no longer compile or find their steps. It does not run them.
+- The pipeline check looks up the steps that each job's last successful build ran.
+  A step in a branch that build did not take is compiled, not looked up.
 - Private plugins (not on the update center) are listed but not rehearsed.
 - The rehearsal has no network, so whatever a plugin does with an outside system
   (an SCM, a cloud, an LDAP server) is not exercised.
