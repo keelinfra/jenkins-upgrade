@@ -1,0 +1,38 @@
+// Every week: is the next small upgrade step safe?
+//
+// Runs on an agent that has Docker, jenkins-upgrade and read access to a
+// backup of JENKINS_HOME (a .tgz). The build fails when the rehearsal says
+// NO GO, so your usual build notifications tell you; the report is archived.
+// The backup holds secrets: the copy lives in the workspace only during the
+// build and is deleted after it.
+pipeline {
+    agent { label 'docker' }
+    triggers { cron('H 6 * * 1') }
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '12'))
+        timeout(time: 1, unit: 'HOURS')
+        disableConcurrentBuilds()
+    }
+    environment {
+        BACKUP = '/backups/jenkins/latest.tgz' // your newest JENKINS_HOME backup
+        INSTALL = 'deb'                        // deb, rpm, war or docker
+    }
+    stages {
+        stage('Rehearse the next step') {
+            steps {
+                sh '''
+                    rm -rf home && mkdir -m 700 home
+                    tar -C home -xzf "$BACKUP" --exclude=builds --exclude='workspace*' --exclude=caches --exclude=logs --exclude=./war
+                    jenkins-upgrade next --home home -o next.md --json next.json \
+                      --plan-out plan.json --runbook runbook.md --install "$INSTALL"
+                '''
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'next.md, next.json, plan.json, runbook.md', allowEmptyArchive: true
+            sh 'rm -rf home'
+        }
+    }
+}

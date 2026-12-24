@@ -117,6 +117,29 @@ func Build(s *snapshot.Snapshot, to string, rel *uc.Releases, center *uc.UpdateC
 	if !version.Less(s.Core, to) {
 		return nil, fmt.Errorf("the controller already runs %s, which is not older than %s", s.Core, to)
 	}
+	return build(s, to, rel, center), nil
+}
+
+// BuildPlugins makes the plan that only brings plugins up to date on the
+// core the controller runs: one step, no core upgrade.
+func BuildPlugins(s *snapshot.Snapshot, rel *uc.Releases, center *uc.UpdateCenter) (*Plan, error) {
+	if s.Core == "" {
+		return nil, fmt.Errorf("the snapshot does not say which Jenkins version it is; pass --core")
+	}
+	return build(s, s.Core, rel, center), nil
+}
+
+// PluginsOnly reports whether the plan changes plugins and not the core.
+func (p *Plan) PluginsOnly() bool {
+	for _, st := range p.Steps {
+		if st.Upgrade {
+			return false
+		}
+	}
+	return true
+}
+
+func build(s *snapshot.Snapshot, to string, rel *uc.Releases, center *uc.UpdateCenter) *Plan {
 	p := &Plan{
 		GeneratedAt:    time.Now().UTC(),
 		Source:         s.Source,
@@ -139,7 +162,11 @@ func Build(s *snapshot.Snapshot, to string, rel *uc.Releases, center *uc.UpdateC
 	p.Steps = append(p.Steps, Step{Core: s.Core, Changes: diff(current, first.Plugins), Problems: first.Problems, Plugins: first.Plugins})
 	prev := first.Plugins
 	last := first
-	for _, hop := range version.Path(s.Core, to) {
+	var hops []version.Hop
+	if to != s.Core {
+		hops = version.Path(s.Core, to)
+	}
+	for _, hop := range hops {
 		r := Resolve(rel, prev, hop.Core)
 		p.Steps = append(p.Steps, Step{Core: hop.Core, Java: hop.Java, Upgrade: true, Changes: diff(prev, r.Plugins), Problems: r.Problems, Plugins: r.Plugins})
 		prev = r.Plugins
@@ -187,7 +214,7 @@ func Build(s *snapshot.Snapshot, to string, rel *uc.Releases, center *uc.UpdateC
 		}
 	}
 	p.summarize()
-	return p, nil
+	return p
 }
 
 // Stop is one step's core, its whole plugin set and the Java it runs on;

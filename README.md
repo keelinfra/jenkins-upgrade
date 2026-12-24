@@ -17,6 +17,7 @@
   <a href="https://keelinfra.io/jenkins/upgrade-matrix/"><b>The matrix</b></a> &nbsp;·&nbsp;
   <a href="#use-it-with-an-ai-agent"><b>For AI agents</b></a> &nbsp;·&nbsp;
   <a href="#rehearse-your-own-controller"><b>Rehearse yours</b></a> &nbsp;·&nbsp;
+  <a href="#upgrade-a-little-every-week"><b>Every week</b></a> &nbsp;·&nbsp;
   <a href="#check-the-plugins-you-run-today"><b>Check plugins</b></a> &nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>Quick start</b></a>
@@ -109,6 +110,40 @@ connected with [Agent8](https://github.com/keelinfra/agent8).
 3. **verify** checks the real controller right after the upgrade against a
    snapshot from before (plugins, jobs and folders, agents, settings) and says GO or
    ROLL BACK, and why.
+
+## Upgrade a little, every week
+
+Upgrades go wrong when they are rare: a year of plugin releases and three LTS lines in one
+jump. The matrix above shows it: replacing only the core breaks on the old lines and is clean
+from 2.401.3 on. `next` keeps a controller close to the current LTS, one rehearsed step at a
+time:
+
+```sh
+jenkins-upgrade next --home /var/lib/jenkins -o next.md --runbook runbook.md --install deb
+```
+
+It reads the core and plugins from JENKINS_HOME (or a copy or backup of it), picks the next
+small step, and rehearses it with your configuration in a throwaway container:
+
+- **Plugins first.** Any plugin with a newer release the running core can load: the step
+  updates plugins and leaves the core alone.
+- **Then the core, one LTS line at a time.** Plugins current: the step moves to the newest
+  release of your LTS line, or else to the newest release of the next line. It never skips a
+  line, and says how far behind the newest LTS you are and which Java the step needs.
+
+The report starts with **GO** (exit 0), **NO GO** (exit 1, with what failed and what to do),
+or **UP TO DATE**. On GO, `--runbook` has the commands for that one step: back up, update,
+start in quiet mode, verify, and restore the backup if verify says ROLL BACK. Next week it
+picks the step after it.
+
+Run it on a schedule, wherever Docker can read JENKINS_HOME or a backup of it:
+
+- [`examples/weekly/jenkins-upgrade-next.service`](examples/weekly/jenkins-upgrade-next.service)
+  and [`.timer`](examples/weekly/jenkins-upgrade-next.timer): a systemd timer on the controller
+  host, every Monday morning.
+- [`examples/weekly/Jenkinsfile`](examples/weekly/Jenkinsfile): a weekly job in Jenkins itself,
+  on an agent with Docker that can read your newest backup. A NO GO fails the build, so your
+  usual notifications tell you.
 
 ## How the upgrade stays safe for users
 
@@ -213,9 +248,12 @@ security warning no release fixes. Corrections and new entries are welcome as pu
   log) and refuse any other method. They write nothing to the
   controller and need no plugin on it. The token is read from `JENKINS_TOKEN` so it
   stays out of shell history.
-- `plan` and `check` download public data from the Jenkins update center
+- `plan`, `check` and `next` download public data from the Jenkins update center
   (`updates.jenkins.io`): plugin releases, security warnings, deprecations, adoption
   labels and health scores. They send nothing about your controller.
+- `next` also reads the list of Jenkins releases from
+  `repo.jenkins-ci.org`, to know the LTS releases, and reads JENKINS_HOME's files without
+  changing them; it rehearses the step as `dry-run` does.
 - `dry-run` and `download` fetch the plugin files from the update center and check
   their SHA-256 (plugins the update center no longer lists come from its archive,
   which has no checksum). `dry-run` starts `jenkins/jenkins:<version>-jdk<N>` with
@@ -245,6 +283,8 @@ security warning no release fixes. Corrections and new entries are welcome as pu
 
 ```
 jenkins-upgrade collect  --url URL --user USER [-o snapshot.json]
+jenkins-upgrade next     (--home JENKINS_HOME | --snapshot snapshot.json | --plugins-file FILE --core VERSION)
+                         [--no-rehearse] [--plan-out plan.json] [--runbook runbook.md --install deb|rpm|war|docker]
 jenkins-upgrade check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
                          [--stale-years N] [--replacements FILE] [--json check.json]
 jenkins-upgrade plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]

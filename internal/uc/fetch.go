@@ -7,13 +7,22 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
 	"time"
+
+	"github.com/keelinfra/jenkins-upgrade/internal/version"
 )
 
 // Default locations on the Jenkins update center.
 const (
 	DefaultBase = "https://updates.jenkins.io"
+	// DefaultCoreIndex lists every Jenkins release; LTS releases are the
+	// ones with three numbers.
+	DefaultCoreIndex = "https://repo.jenkins-ci.org/releases/org/jenkins-ci/main/jenkins-war/maven-metadata.xml"
+	// CoreIndexFile is the name the core index has in Dir.
+	CoreIndexFile = "maven-metadata.xml"
 )
 
 // Source fetches update center files, from the network or from a directory
@@ -30,6 +39,9 @@ type Source struct {
 	Client   *http.Client
 	// UserAgent identifies the tool to the update center.
 	UserAgent string
+	// CoreIndex is the list of Jenkins releases, DefaultCoreIndex unless
+	// overridden.
+	CoreIndex string
 }
 
 func (s *Source) base() string {
@@ -188,4 +200,53 @@ func (s *Source) ResolveCore(ctx context.Context, core string) (string, error) {
 		return "", fmt.Errorf("%s is empty", path)
 	}
 	return v, nil
+}
+
+var ltsRelease = regexp.MustCompile(`<version>(\d+\.\d+\.\d+)</version>`)
+
+// LTSReleases lists the LTS releases of Jenkins, oldest first. With Dir it
+// reads maven-metadata.xml from there.
+func (s *Source) LTSReleases(ctx context.Context) ([]string, error) {
+	var r io.ReadCloser
+	index := s.CoreIndex
+	if index == "" {
+		index = DefaultCoreIndex
+	}
+	if s.Dir != "" {
+		f, err := os.Open(filepath.Join(s.Dir, CoreIndexFile))
+		if err != nil {
+			return nil, fmt.Errorf("%w (with --update-center-dir, download it from %s)", err, index)
+		}
+		r = f
+	} else {
+		resp, err := s.get(ctx, index)
+		if err != nil {
+			return nil, err
+		}
+		r = resp.Body
+	}
+	defer r.Close()
+	b, err := io.ReadAll(io.LimitReader(r, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	return ParseLTSReleases(b)
+}
+
+// ParseLTSReleases reads the LTS releases out of maven-metadata.xml.
+func ParseLTSReleases(b []byte) ([]string, error) {
+	seen := map[string]bool{}
+	var out []string
+	for _, m := range ltsRelease.FindAllSubmatch(b, -1) {
+		v := string(m[1])
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("the Jenkins release index lists no LTS release")
+	}
+	sort.Slice(out, func(i, j int) bool { return version.Less(out[i], out[j]) })
+	return out, nil
 }

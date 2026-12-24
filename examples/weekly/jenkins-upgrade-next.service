@@ -1,0 +1,23 @@
+# Rehearses the next small upgrade step of the Jenkins on this host, offline,
+# in a throwaway container. Needs Docker. Reads JENKINS_HOME, writes nothing
+# to it. The unit fails when the rehearsal says NO GO, so `systemctl --failed`
+# (or an OnFailure= unit of your own) tells you.
+#
+# Install: copy this file and jenkins-upgrade-next.timer to /etc/systemd/system,
+# set --install to how Jenkins is installed here, then
+#   systemctl daemon-reload && systemctl enable --now jenkins-upgrade-next.timer
+# The report is /var/lib/jenkins-upgrade/next.md.
+[Unit]
+Description=Rehearse the next Jenkins upgrade step
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+StateDirectory=jenkins-upgrade
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/jenkins-upgrade next --home /var/lib/jenkins \
+  --cache-dir /var/lib/jenkins-upgrade/cache \
+  -o /var/lib/jenkins-upgrade/next.md --json /var/lib/jenkins-upgrade/next.json \
+  --plan-out /var/lib/jenkins-upgrade/plan.json \
+  --runbook /var/lib/jenkins-upgrade/runbook.md --install deb

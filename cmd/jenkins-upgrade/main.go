@@ -22,6 +22,7 @@ import (
 
 	"github.com/keelinfra/jenkins-upgrade/internal/check"
 	"github.com/keelinfra/jenkins-upgrade/internal/dryrun"
+	"github.com/keelinfra/jenkins-upgrade/internal/next"
 	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 	"github.com/keelinfra/jenkins-upgrade/internal/report"
 	"github.com/keelinfra/jenkins-upgrade/internal/runbook"
@@ -46,6 +47,8 @@ const usage = `jenkins-upgrade plans, rehearses and verifies a Jenkins upgrade.
 Usage:
   jenkins-upgrade collect  --url URL --user USER [-o snapshot.json]
   jenkins-upgrade check    (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--fail-on KINDS]
+  jenkins-upgrade next     (--home JENKINS_HOME | --snapshot snapshot.json | --plugins-file FILE --core VERSION)
+                           [--no-rehearse] [--runbook runbook.md --install deb|rpm|war|docker]
   jenkins-upgrade plan     (--snapshot snapshot.json | --plugins-file FILE --core VERSION) [--to lts]
                            [--runbook runbook.md --install deb|rpm|war|docker]
   jenkins-upgrade dry-run  (--plan plan.json [--step N] | --plugins-file FILE --core VERSION [--resolve]) [--home JENKINS_HOME]
@@ -61,6 +64,10 @@ check     looks at the plugins as they are today, with no upgrade: security warn
           and the update that fixes them, deprecated and withdrawn plugins and what
           replaces them, plugins up for adoption, without a release for years, or
           with a low health score. With --fail-on it exits 1, for a CI job.
+next      picks the next small step and rehearses it: plugin updates on the core
+          that runs, or else the core's next LTS release, one LTS line at a time.
+          Says GO (exit 0), NO GO (exit 1) or UP TO DATE. Run it every week, on a
+          copy or backup of JENKINS_HOME, and upgrading stays a small routine.
 plan      works out the path, the plugin versions for each step, and what the
           update center already knows is wrong (security warnings, deprecations,
           plugins no longer distributed, agents that cannot follow). With
@@ -113,6 +120,8 @@ func run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 	switch args[0] {
 	case "collect":
 		err = e.cmdCollect(ctx, args[1:])
+	case "next":
+		code, err = e.cmdNext(ctx, args[1:])
 	case "plan":
 		err = e.cmdPlan(ctx, args[1:])
 	case "check":
@@ -309,6 +318,105 @@ func (e *env) cmdPlan(ctx context.Context, args []string) error {
 		}
 	}
 	return e.withOutput(*out, func(w io.Writer) error { return report.Plan(w, p) })
+}
+
+func (e *env) cmdNext(ctx context.Context, args []string) (int, error) {
+	fs := flag.NewFlagSet("next", flag.ContinueOnError)
+	fs.SetOutput(e.stderr)
+	var in inputFlags
+	in.register(fs)
+	var sf sourceFlags
+	sf.register(fs)
+	home := fs.String("home", "", "JENKINS_HOME, or a copy or backup of it: read the core and plugins from it, and rehearse with its configuration")
+	casc := fs.String("casc", "", "Configuration as Code file or directory to load in the rehearsal, if the controller reads it from outside JENKINS_HOME")
+	noRehearse := fs.Bool("no-rehearse", false, "only pick the step; do not start it in Docker")
+	timeout := fs.Duration("timeout", 10*time.Minute, "how long Jenkins may take to start in the rehearsal")
+	outDir := fs.String("out-dir", "", "keep the rehearsal's Jenkins log here")
+	out := fs.String("o", "", "write the Markdown report here (default: stdout)")
+	jsonOut := fs.String("json", "", "also write the result as JSON")
+	planOut := fs.String("plan-out", "", "also write the plan for this step (dry-run --plan and download --plan read it)")
+	rb := fs.String("runbook", "", "also write the commands for this step and its rollback here (Markdown)")
+	install := fs.String("install", "", "with --runbook: how Jenkins is installed: "+strings.Join(runbook.Installs, ", "))
+	if err := fs.Parse(args); err != nil {
+		return 0, err
+	}
+	if *rb != "" && *install == "" {
+		return 0, fmt.Errorf("--runbook needs --install, one of %s", strings.Join(runbook.Installs, ", "))
+	}
+	var s *snapshot.Snapshot
+	var err error
+	if *home != "" && in.snapshot == "" && in.pluginsFile == "" {
+		s, err = dryrun.ReadHome(*home)
+		if err == nil && in.core != "" {
+			s.Core = in.core
+		}
+	} else {
+		s, err = in.load()
+	}
+	if err != nil {
+		return 0, err
+	}
+	src := sf.source()
+	rel, center, err := e.load(ctx, src)
+	if err != nil {
+		return 0, err
+	}
+	lts, err := src.LTSReleases(ctx)
+	if err != nil {
+		return 0, err
+	}
+	st, err := next.Pick(s, rel, center, lts)
+	if err != nil {
+		return 0, err
+	}
+	if st.Plan != nil {
+		st.Plan.Tool, st.Plan.ToolVersion = tool, Version
+	}
+	if st.Kind != next.None && !*noRehearse {
+		core, picks, java, err := st.Plan.Stop(-1)
+		if err != nil {
+			return 0, err
+		}
+		o := dryrun.Options{Core: core, Plugins: picks, PreferJava: java, Home: *home, CasC: *casc, OutDir: *outDir, Timeout: *timeout, Progress: e.stderr}
+		if st.Kind == next.Core {
+			o.Upgrading = st.From
+		}
+		if sf.cache != "" {
+			o.CacheDir = filepath.Join(sf.cache, "plugins")
+		}
+		res, err := dryrun.Run(ctx, o)
+		if err != nil {
+			return 0, err
+		}
+		st.Rehearsal = res
+	}
+	if *jsonOut != "" {
+		if err := writeJSON(*jsonOut, st); err != nil {
+			return 0, err
+		}
+	}
+	if *planOut != "" && st.Plan != nil {
+		if err := writeJSON(*planOut, st.Plan); err != nil {
+			return 0, err
+		}
+	}
+	if *rb != "" && st.Plan != nil {
+		planFile := *planOut
+		if planFile == "" {
+			planFile = "plan.json"
+		}
+		o := runbook.Options{Install: *install, PlanFile: planFile}
+		if err := e.withOutput(*rb, func(w io.Writer) error { return runbook.Write(w, st.Plan, o) }); err != nil {
+			return 0, err
+		}
+	}
+	if err := e.withOutput(*out, func(w io.Writer) error { return report.Next(w, st) }); err != nil {
+		return 0, err
+	}
+	if st.Verdict() == next.NoGo {
+		return 1, nil
+	}
+	return 0, nil
 }
 
 func (e *env) cmdCheck(ctx context.Context, args []string) (int, error) {

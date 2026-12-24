@@ -1,11 +1,13 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -758,5 +760,81 @@ func TestVerifyErrors(t *testing.T) {
 		{env, []string{"--before", b, "-o", filepath.Join(dir, "no", "v.md")}, "no such file or directory"},
 	} {
 		cli(c.env, append([]string{"verify"}, c.args...)...).wantError(t, c.want)
+	}
+}
+
+func TestNext(t *testing.T) {
+	files := map[string][]byte{"git": []byte("git plugin"), "mailer": []byte("mailer plugin")}
+	srv := pluginServer(t, files)
+	uc := ucFiles(t, srv.URL, files)
+	write(t, filepath.Join(uc, "maven-metadata.xml"), "<versions><version>2.462.1</version><version>2.462.3</version><version>2.479.1</version><version>2.479.3</version><version>2.480</version></versions>")
+	dir := t.TempDir()
+	current := write(t, filepath.Join(dir, "current.txt"), "git:1.0\nmailer:1.0\n")
+	short := write(t, filepath.Join(dir, "short.txt"), "git:1.0\n")
+	src := []string{"--update-center-dir", uc, "--cache-dir", t.TempDir()}
+
+	// Plugins first: mailer is missing, so the step adds it on the core
+	// that runs. --no-rehearse only picks.
+	r := cli(nil, append([]string{"next", "--plugins-file", short, "--core", "2.462.3", "--no-rehearse"}, src...)...)
+	r.wantCode(t, 0)
+	contains(t, "report", r.stdout, "# Next upgrade step: NOT REHEARSED", "**Update 1 plugin on Jenkins 2.462.3.**", "| mailer | (new) | 1.0 |")
+
+	// Plugins are current: the core moves to the newest release of the
+	// next LTS line, rehearsed as an upgrade, with a plan and runbook.
+	fakeDocker(t, upLine, `{"completed":true,"plugins":[{"name":"git","version":"1.0","active":true,"enabled":true},{"name":"mailer","version":"1.0","active":true,"enabled":true}]}`)
+	jsonOut, planOut, rb := filepath.Join(dir, "next.json"), filepath.Join(dir, "plan.json"), filepath.Join(dir, "runbook.md")
+	r = cli(nil, append([]string{"next", "--plugins-file", current, "--core", "2.462.1", "--json", jsonOut, "--plan-out", planOut, "--runbook", rb, "--install", "deb"}, src...)...)
+	r.wantCode(t, 0)
+	contains(t, "report", r.stdout, "# Next upgrade step: GO", "**Upgrade Jenkins 2.462.1 → 2.462.3.**", "### Dry run: Jenkins 2.462.3 with 2 plugins", "started as an upgrade from 2.462.1")
+	var st struct {
+		Kind, From, To string
+		LinesBehind    int
+	}
+	if err := json.Unmarshal([]byte(read(t, jsonOut)), &st); err != nil || st.Kind != "core" || st.To != "2.462.3" || st.LinesBehind != 1 {
+		t.Fatalf("json %+v %v", st, err)
+	}
+	contains(t, "plan", read(t, planOut), `"to": "2.462.3"`)
+	contains(t, "runbook", read(t, rb), "# Upgrade runbook: Jenkins 2.462.1 → 2.462.3", "jenkins=2.462.3", "Made from `"+planOut+"`")
+
+	// A failed rehearsal is NO GO, exit 1.
+	fakeDocker(t, "2026-10-21 12:41:52.000+0000 [id=41]\tSEVERE\tjenkins.InitReactorRunner$1#onTaskFailed: Failed Loading plugin Git v1.0 (git)\n"+
+		"java.io.IOException: Failed to load: Git (git 1.0)\n - Jenkins (2.500) or higher required\n"+upLine,
+		`{"completed":true,"plugins":[{"name":"mailer","version":"1.0","active":true,"enabled":true}]}`)
+	r = cli(nil, append([]string{"next", "--plugins-file", current, "--core", "2.462.3"}, src...)...)
+	r.wantCode(t, 1)
+	contains(t, "report", r.stdout, "# Next upgrade step: NO GO", "**Upgrade Jenkins 2.462.3 → 2.479.3.**", "Fix what the rehearsal lists")
+
+	// The newest LTS with current plugins: nothing to do.
+	r = cli(nil, append([]string{"next", "--plugins-file", current, "--core", "2.479.3"}, src...)...)
+	r.wantCode(t, 0)
+	contains(t, "report", r.stdout, "# Next upgrade step: UP TO DATE")
+
+	// From JENKINS_HOME: core and plugins come from its files.
+	home := filepath.Join(dir, "home")
+	write(t, filepath.Join(home, "config.xml"), "<hudson><version>2.462.3</version></hudson>")
+	for _, name := range []string{"git", "mailer"} {
+		var b bytes.Buffer
+		z := zip.NewWriter(&b)
+		w, _ := z.Create("META-INF/MANIFEST.MF")
+		fmt.Fprintf(w, "Short-Name: %s\nPlugin-Version: 1.0\n", name)
+		z.Close()
+		write(t, filepath.Join(home, "plugins", name+".jpi"), b.String())
+	}
+	r = cli(nil, append([]string{"next", "--home", home, "--no-rehearse"}, src...)...)
+	r.wantCode(t, 0)
+	contains(t, "report", r.stdout, "**Upgrade Jenkins 2.462.3 → 2.479.3.**")
+
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--plugins-file", current, "--core", "2.462.3", "--runbook", rb}, "--runbook needs --install"},
+		{[]string{"--home", dir}, "does not look like JENKINS_HOME"},
+		{[]string{"--plugins-file", current}, "--plugins-file needs --core"},
+		{[]string{"--plugins-file", current, "--core", "2.462.3", "--update-center-dir", ucFiles(t, srv.URL, files)}, "maven-metadata.xml: no such file or directory"},
+		{append([]string{"--plugins-file", current, "--core", "2.462.3", "--no-rehearse", "-o", filepath.Join(dir, "no", "r.md")}, src...), "no such file or directory"},
+		{append([]string{"--plugins-file", current, "--core", "2.462.3", "--no-rehearse", "--json", filepath.Join(dir, "no", "r.json")}, src...), "no such file or directory"},
+	} {
+		cli(nil, append([]string{"next"}, c.args...)...).wantError(t, c.want)
 	}
 }

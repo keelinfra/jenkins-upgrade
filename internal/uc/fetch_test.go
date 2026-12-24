@@ -273,3 +273,43 @@ func TestResolveCore(t *testing.T) {
 		t.Errorf("a missing file: %v", err)
 	}
 }
+
+func TestLTSReleases(t *testing.T) {
+	meta := `<metadata><versioning><versions><version>2.479.1</version><version>2.480</version>` +
+		`<version>2.462.3</version><version>2.479.10</version><version>2.479.2</version><version>2.462.3</version></versions></versioning></metadata>`
+	want := "2.462.3 2.479.1 2.479.2 2.479.10"
+
+	got, err := ParseLTSReleases([]byte(meta))
+	if err != nil || strings.Join(got, " ") != want {
+		t.Fatalf("ParseLTSReleases = %v, %v", got, err)
+	}
+	if _, err := ParseLTSReleases([]byte("<versions><version>2.480</version></versions>")); err == nil {
+		t.Fatal("no error for an index without LTS releases")
+	}
+
+	retryWait = 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, meta) }))
+	defer srv.Close()
+	got, err = (&Source{CoreIndex: srv.URL}).LTSReleases(context.Background())
+	if err != nil || strings.Join(got, " ") != want {
+		t.Fatalf("from the network: %v, %v", got, err)
+	}
+
+	dir := t.TempDir()
+	if _, err := (&Source{Dir: dir}).LTSReleases(context.Background()); err == nil || !strings.Contains(err.Error(), DefaultCoreIndex) {
+		t.Fatalf("missing file: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, CoreIndexFile), []byte(meta), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = (&Source{Dir: dir}).LTSReleases(context.Background())
+	if err != nil || strings.Join(got, " ") != want {
+		t.Fatalf("from Dir: %v, %v", got, err)
+	}
+
+	bad := httptest.NewServer(http.NotFoundHandler())
+	defer bad.Close()
+	if _, err := (&Source{CoreIndex: bad.URL}).LTSReleases(context.Background()); err == nil {
+		t.Fatal("no error for a 404")
+	}
+}

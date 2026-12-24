@@ -81,7 +81,9 @@ func Write(w io.Writer, p *plan.Plan, o Options) error {
 		r.pluginWindow(p.Steps[0], n)
 		n++
 	}
-	r.upgradeWindow(n)
+	if !p.PluginsOnly() {
+		r.upgradeWindow(n)
+	}
 	r.rollback()
 	r.after()
 	_, err := io.WriteString(w, b.String())
@@ -123,7 +125,11 @@ func (r *writer) hops() []plan.Step {
 
 func (r *writer) intro() {
 	p := r.p
-	r.f("# Upgrade runbook: Jenkins %s → %s\n\n", p.From, p.To)
+	if p.PluginsOnly() {
+		r.f("# Plugin update runbook: Jenkins %s\n\n", p.From)
+	} else {
+		r.f("# Upgrade runbook: Jenkins %s → %s\n\n", p.From, p.To)
+	}
 	r.f("For: %s. Made from `%s`.\n\n", installName[r.o.Install], r.o.PlanFile)
 	r.b.WriteString("How this keeps users safe and the way back open:\n\n")
 	r.b.WriteString("- **Rehearse first.** The upgrade runs on a copy of your configuration in a container with no network, until it comes up clean. Nothing reaches users or other systems.\n")
@@ -382,7 +388,11 @@ func (r *writer) copyPlugins(step int) []string {
 
 func (r *writer) pluginWindow(s plan.Step, n int) {
 	r.f("## Window %d: update plugins on %s\n\n", n, s.Core)
-	r.f("The Jenkins upgrade guides ask for plugins to be current before the core moves; this window changes %s and nothing else. Do it a few days before the core upgrade, so a problem is easy to place.\n\n", words.Count(len(s.Changes), "plugin"))
+	if r.p.PluginsOnly() {
+		r.f("This window changes %s and nothing else; the core stays on %s.\n\n", words.Count(len(s.Changes), "plugin"), s.Core)
+	} else {
+		r.f("The Jenkins upgrade guides ask for plugins to be current before the core moves; this window changes %s and nothing else. Do it a few days before the core upgrade, so a problem is easy to place.\n\n", words.Count(len(s.Changes), "plugin"))
+	}
 	r.drain()
 	r.b.WriteString("**Update plugins.**\n\n")
 	r.sh(r.copyPlugins(0)...)
@@ -472,14 +482,16 @@ func (r *writer) rollback() {
 	r.b.WriteString("## Roll back\n\n")
 	r.b.WriteString("When verify says ROLL BACK, or anything else looks wrong before you let builds run. Keep `$WORK/verify-*.md` and `$WORK/start.log`: they say what to fix before the next attempt.\n\n")
 	lines := []string{r.stop()}
-	switch r.o.Install {
-	case Deb:
+	switch {
+	case p.PluginsOnly():
+		// the core did not change: the backup holds the plugins it ran
+	case r.o.Install == Deb:
 		lines = append(lines, fmt.Sprintf("apt-get install -y --allow-downgrades --allow-change-held-packages jenkins=%s && apt-mark hold jenkins", p.From))
-	case RPM:
+	case r.o.Install == RPM:
 		lines = append(lines, fmt.Sprintf("dnf downgrade -y jenkins-%s", p.From))
-	case War:
+	case r.o.Install == War:
 		lines = append(lines, fmt.Sprintf(`ln -sfn "jenkins-%s.war" "$WAR_DIR/jenkins.war"   # or copy back the war you ran before`, p.From))
-	case Docker:
+	case r.o.Install == Docker:
 		lines = append(lines, "# put the image back to the tag you ran before, for example jenkins/jenkins:"+p.From)
 	}
 	if len(r.javaChanges()) > 0 {

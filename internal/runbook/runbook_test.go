@@ -208,3 +208,28 @@ func TestDockerImageWithoutJava(t *testing.T) {
 		}
 	}
 }
+
+// A plan that only updates plugins has one window and a rollback that puts
+// back the backup without touching the core.
+func TestPluginsOnly(t *testing.T) {
+	p := &plan.Plan{From: "2.541.3", To: "2.541.3",
+		Steps: []plan.Step{{Core: "2.541.3", Changes: []plan.Change{{Name: "git", From: "5.2.2", To: "5.8.0"}, {Name: "mailer", To: "472.v1"}}}}}
+	for _, install := range Installs {
+		var b strings.Builder
+		if err := Write(&b, p, Options{Install: install}); err != nil {
+			t.Fatal(err)
+		}
+		out := b.String()
+		for _, want := range []string{"# Plugin update runbook: Jenkins 2.541.3", "## Window 1: update plugins on 2.541.3", "changes 2 plugins and nothing else; the core stays on 2.541.3",
+			"--step 0 --dir", "## Roll back", `tar -C "$JENKINS_HOME" -xzf "$BACKUP"`, "--core 2.541.3"} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s: runbook lacks %q", install, want)
+			}
+		}
+		for _, unwanted := range []string{"Window 2", "upgrade Jenkins to", "jenkins=2.541.3", "dnf downgrade", "ln -sfn", "put the image back", "Fetch the new Jenkins", "a few days before the core upgrade"} {
+			if strings.Contains(out, unwanted) {
+				t.Errorf("%s: runbook has %q", install, unwanted)
+			}
+		}
+	}
+}
