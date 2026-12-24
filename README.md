@@ -187,11 +187,6 @@ static binary with no dependencies; `dry-run` also needs Docker. With Go 1.24 or
 `go install github.com/keelinfra/jenkins-upgrade/cmd/jenkins-upgrade@latest`
 works too.
 
-> [!NOTE]
-> Until 0.2.0 this was `jenkins-upgrade-check`. The old command keeps working: install.sh
-> turns an old binary it finds next to the new one into a link to it, and the tool says
-> once that it has a new name. Links to the old repository redirect here.
-
 ## Quick start
 
 Get your plugin list. In **Manage Jenkins → Script Console** run:
