@@ -107,6 +107,44 @@ type env struct {
 	getenv         func(string) string
 }
 
+// color reports whether to colour what goes to stderr: only on a terminal,
+// and not when NO_COLOR is set (https://no-color.org) or TERM is dumb.
+func (e *env) color() bool {
+	if e.getenv("NO_COLOR") != "" || e.getenv("TERM") == "dumb" {
+		return false
+	}
+	f, ok := e.stderr.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+}
+
+// progress is where progress lines go: stderr, dimmed on a terminal so the
+// result stands out from them.
+func (e *env) progress() io.Writer {
+	if e.color() {
+		return dimWriter{e.stderr}
+	}
+	return e.stderr
+}
+
+// dimWriter writes each line it gets in the terminal's dim style.
+type dimWriter struct{ w io.Writer }
+
+func (d dimWriter) Write(p []byte) (int, error) {
+	text := strings.TrimSuffix(string(p), "\n")
+	nl := ""
+	if len(text) < len(p) {
+		nl = "\n"
+	}
+	if _, err := io.WriteString(d.w, "\x1b[2m"+text+"\x1b[0m"+nl); err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}
+
 // run runs the command line args (without the program name) and returns
 // the exit code.
 func run(args []string, stdout, stderr io.Writer, getenv func(string) string) int {
@@ -178,7 +216,7 @@ func (s *sourceFlags) source() *uc.Source {
 }
 
 func (e *env) load(ctx context.Context, src *uc.Source) (*uc.Releases, *uc.UpdateCenter, error) {
-	fmt.Fprintln(e.stderr, "reading update center data")
+	fmt.Fprintln(e.progress(), "reading update center data")
 	rel, err := src.Releases(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -380,7 +418,7 @@ func (e *env) cmdNext(ctx context.Context, args []string) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		o := dryrun.Options{Core: core, Plugins: picks, PreferJava: java, Home: *home, NoPipelines: *noPipelines, CasC: *casc, OutDir: *outDir, Timeout: *timeout, Progress: e.stderr}
+		o := dryrun.Options{Core: core, Plugins: picks, PreferJava: java, Home: *home, NoPipelines: *noPipelines, CasC: *casc, OutDir: *outDir, Timeout: *timeout, Progress: e.progress()}
 		if st.Kind == next.Core {
 			o.Upgrading = st.From
 		}
@@ -415,6 +453,15 @@ func (e *env) cmdNext(ctx context.Context, args []string) (int, error) {
 	}
 	if err := e.withOutput(*out, func(w io.Writer) error { return report.Next(w, st) }); err != nil {
 		return 0, err
+	}
+	if *out != "" && *out != "-" {
+		files := []report.File{{Label: "report", Path: *out}}
+		if *rb != "" && st.Plan != nil {
+			files = append(files, report.File{Label: "runbook", Path: *rb})
+		}
+		if err := report.NextSummary(e.stderr, st, files, e.color()); err != nil {
+			return 0, err
+		}
 	}
 	if st.Verdict() == next.NoGo {
 		return 1, nil
@@ -507,7 +554,7 @@ func (e *env) cmdDryRun(ctx context.Context, args []string) (int, error) {
 	if err := fs.Parse(args); err != nil {
 		return 0, err
 	}
-	o := dryrun.Options{Home: *home, NoPipelines: *noPipelines, CasC: *casc, Java: *java, Image: *image, Upgrading: *from, OutDir: *outDir, Timeout: *timeout, Keep: *keep, Progress: e.stderr}
+	o := dryrun.Options{Home: *home, NoPipelines: *noPipelines, CasC: *casc, Java: *java, Image: *image, Upgrading: *from, OutDir: *outDir, Timeout: *timeout, Keep: *keep, Progress: e.progress()}
 	if sf.cache != "" {
 		o.CacheDir = filepath.Join(sf.cache, "plugins")
 	}

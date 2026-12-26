@@ -4,7 +4,9 @@
 // backup of JENKINS_HOME (a .tgz). The build fails when the rehearsal says
 // NO GO, so your usual build notifications tell you; the report is archived.
 // The backup holds secrets: the copy lives in the workspace only during the
-// build and is deleted after it.
+// build and is deleted after it. The pipeline check reads each job's last
+// successful build.xml and workflow-completed directory from the backup, so
+// keep those in it; logs and archived artifacts are left out here.
 pipeline {
     agent { label 'docker' }
     triggers { cron('H 6 * * 1') }
@@ -22,7 +24,8 @@ pipeline {
             steps {
                 sh '''
                     rm -rf home && mkdir -m 700 home
-                    tar -C home -xzf "$BACKUP" --exclude=builds --exclude='workspace*' --exclude=caches --exclude=logs --exclude=./war
+                    tar -C home -xzf "$BACKUP" --exclude='*/builds/*/archive' --exclude='*/builds/*/log' --exclude='*/builds/*/log-index' \
+                      --exclude='workspace*' --exclude=caches --exclude=logs --exclude=./war
                     jenkins-upgrade next --home home -o next.md --json next.json \
                       --plan-out plan.json --runbook runbook.md --install "$INSTALL"
                 '''

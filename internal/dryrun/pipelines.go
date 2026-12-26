@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -56,6 +57,10 @@ type PipelineCopy struct {
 	Jobs      int      `json:"jobs"`
 	Libraries int      `json:"libraries"`
 	Skipped   []string `json:"skipped,omitempty"`
+	// Unbuilt counts the Pipeline jobs with no successful build to take:
+	// they have not built yet, every build failed, or the copy of
+	// JENKINS_HOME was made without build records.
+	Unbuilt int `json:"unbuilt,omitempty"`
 }
 
 // copyPipelines takes, for every Pipeline job under src/jobs, what its last
@@ -67,6 +72,8 @@ func copyPipelines(src, dst string) *PipelineCopy {
 	pc := &PipelineCopy{}
 	out := filepath.Join(dst, PipelinesDir)
 	libsDone := map[string]bool{}
+	taken := map[string]bool{}
+	capped := false
 	_ = filepath.WalkDir(filepath.Join(src, "jobs"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || !d.IsDir() {
 			return nil
@@ -78,6 +85,7 @@ func copyPipelines(src, dst string) *PipelineCopy {
 			return nil // a job that happens to be called builds is walked like any other
 		}
 		if pc.Jobs >= maxPipelines {
+			capped = true
 			return filepath.SkipAll
 		}
 		jobDir := filepath.Dir(path)
@@ -139,9 +147,53 @@ func copyPipelines(src, dst string) *PipelineCopy {
 			}
 		}
 		pc.Jobs++
+		taken[jobDir] = true
 		return filepath.SkipDir
 	})
+	if !capped {
+		for _, dir := range pipelineJobs(src) {
+			if !taken[dir] {
+				pc.Unbuilt++
+			}
+		}
+	}
 	return pc
+}
+
+// pipelineJobs lists the directories of the Pipeline jobs under src/jobs,
+// standalone or a branch of a multibranch project: those whose config.xml
+// is a flow-definition.
+func pipelineJobs(src string) []string {
+	var out []string
+	_ = filepath.WalkDir(filepath.Join(src, "jobs"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			parent := filepath.Base(filepath.Dir(path))
+			if strings.HasPrefix(d.Name(), "workspace") || (d.Name() == "builds" && parent != "jobs" && parent != "branches") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Name() == "config.xml" && isFlowDefinition(path) {
+			out = append(out, filepath.Dir(path))
+		}
+		return nil
+	})
+	return out
+}
+
+// isFlowDefinition reports whether a job's config.xml is a Pipeline job.
+func isFlowDefinition(configXML string) bool {
+	f, err := os.Open(configXML)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(f, head)
+	return bytes.Contains(head[:n], []byte("<flow-definition"))
 }
 
 // jobName turns jobs/a/jobs/b or jobs/mb/branches/main into a/b or mb/main.

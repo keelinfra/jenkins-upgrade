@@ -62,8 +62,22 @@ func TestCopyPipelines(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Job configurations: two Pipeline jobs whose builds were taken, the
+	// Freestyle job, and two Pipeline jobs with nothing to take: one that
+	// never succeeded and one without build records at all.
+	pipelineXML := "<?xml version='1.1' encoding='UTF-8'?>\n<flow-definition plugin=\"workflow-job@1400.v1\">\n</flow-definition>\n"
+	writeTree(t, src, map[string]string{
+		"jobs/app/config.xml":                  pipelineXML,
+		"jobs/mb/branches/main/config.xml":     pipelineXML,
+		"jobs/free/config.xml":                 "<?xml version='1.1' encoding='UTF-8'?>\n<project>\n</project>\n",
+		"jobs/never/config.xml":                pipelineXML,
+		"jobs/team/jobs/fresh/config.xml":      pipelineXML,
+		"jobs/app/builds/2/archive/config.xml": pipelineXML, // an archived artifact is not a job
+		"jobs/app/workspace/sub/config.xml":    pipelineXML,
+	})
+
 	pc := copyPipelines(src, dst)
-	if pc.Jobs != 6 || pc.Libraries != 1 || len(pc.Skipped) != 1 || !strings.HasPrefix(pc.Skipped[0], "bad #1: build.xml: ") {
+	if pc.Jobs != 6 || pc.Libraries != 1 || len(pc.Skipped) != 1 || !strings.HasPrefix(pc.Skipped[0], "bad #1: build.xml: ") || pc.Unbuilt != 2 {
 		t.Fatalf("copy = %+v", pc)
 	}
 	root := filepath.Join(dst, PipelinesDir)
@@ -131,6 +145,21 @@ func TestCopyPipelinesNone(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dst, PipelinesDir)); err == nil {
 		t.Error("nothing to check: no directory")
+	}
+}
+
+func TestCopyPipelinesWithoutBuildRecords(t *testing.T) {
+	// A backup made with tar --exclude=builds: the jobs are there, no builds.
+	src, dst := t.TempDir(), t.TempDir()
+	writeTree(t, src, map[string]string{
+		"jobs/a/config.xml":          "<?xml version='1.1' encoding='UTF-8'?>\n<flow-definition plugin=\"workflow-job@1400.v1\"/>\n",
+		"jobs/f/jobs/b/config.xml":   "<flow-definition/>",
+		"jobs/f/config.xml":          "<com.cloudbees.hudson.plugins.folder.Folder/>",
+		"jobs/free/config.xml":       "<project/>",
+		"jobs/unreadable/config.xml": "",
+	})
+	if pc := copyPipelines(src, dst); pc.Jobs != 0 || pc.Unbuilt != 2 {
+		t.Fatalf("copy = %+v", pc)
 	}
 }
 
