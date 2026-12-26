@@ -309,6 +309,10 @@ func TestRehearsalPipelines(t *testing.T) {
 		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2}, Checked: 2, Done: true}, true, "All 2 still compile, and every step they ran still exists."},
 		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2}}, true, "did not finish the check in time"},
 		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2}}, false, "Jenkins did not start, so they were not checked."},
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2, Unbuilt: 1}, Checked: 2, Done: true}, true, "1 more Pipeline job has no successful build to take, so it was not checked."},
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Jobs: 2, Unbuilt: 3}, Checked: 2, Done: true}, true, "3 more Pipeline jobs have no successful build to take, so they were not checked."},
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Unbuilt: 3}}, true, "**Not checked.** There are 3 Pipeline jobs, and none of them has a successful build in the build records that were read"},
+		{dryrun.PipelineResult{PipelineCopy: dryrun.PipelineCopy{Unbuilt: 1}}, true, "**Not checked.** There is 1 Pipeline job, and it does not have a successful build"},
 	} {
 		pl := c.pl
 		b.Reset()

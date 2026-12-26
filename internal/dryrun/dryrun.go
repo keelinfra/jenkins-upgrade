@@ -35,6 +35,7 @@ import (
 
 	"github.com/keelinfra/jenkins-upgrade/internal/plan"
 	"github.com/keelinfra/jenkins-upgrade/internal/version"
+	"github.com/keelinfra/jenkins-upgrade/internal/words"
 )
 
 //go:embed probe.groovy
@@ -195,8 +196,13 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 		res.Home = &HomeResult{Source: o.Home, Files: hc.Files, Items: len(hc.Items), CopyErrs: hc.Skipped}
 		if !o.NoPipelines {
 			pc := copyPipelines(o.Home, ref)
-			if pc.Jobs > 0 || len(pc.Skipped) > 0 {
-				o.logf("copied what the last successful build of %d pipelines ran", pc.Jobs)
+			switch {
+			case pc.Jobs == 0 && pc.Unbuilt > 0:
+				o.logf("found no successful build of %s in %s: their pipelines will not be checked", words.Count(pc.Unbuilt, "Pipeline job"), o.Home)
+			case pc.Jobs > 0:
+				o.logf("copied what the last successful build of %s ran", words.Count(pc.Jobs, "pipeline"))
+			}
+			if pc.Jobs > 0 || len(pc.Skipped) > 0 || pc.Unbuilt > 0 {
 				res.Pipelines = &PipelineResult{PipelineCopy: *pc}
 			}
 		}

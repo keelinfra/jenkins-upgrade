@@ -185,11 +185,11 @@ func (r *writer) before() {
 	p := r.p
 	pf := r.o.PlanFile
 	r.b.WriteString("## Before the window\n\n")
-	r.b.WriteString("1. **Rehearse until it is clean.** On any machine with Docker and a copy of JENKINS_HOME (only the configuration is read, not build records):\n\n")
-	r.sh(`tar -C "$JENKINS_HOME" --exclude=builds --exclude=workspace --exclude=./plugins --exclude=./war --exclude=./caches --exclude=./logs -czf "$WORK/jenkins-config.tgz" .   # holds secrets: keep it private`,
+	r.b.WriteString("1. **Rehearse until it is clean.** On any machine with Docker and a copy of JENKINS_HOME: the configuration, and from the build records only what each pipeline ran (no logs, no artifacts):\n\n")
+	r.sh(`tar -C "$JENKINS_HOME" --exclude='*/builds/*/archive' --exclude='*/builds/*/log' --exclude='*/builds/*/log-index' --exclude=workspace --exclude=./plugins --exclude=./war --exclude=./caches --exclude=./logs -czf "$WORK/jenkins-config.tgz" .   # holds secrets: keep it private`,
 		`mkdir -p "$WORK/config" && tar -C "$WORK/config" -xzf "$WORK/jenkins-config.tgz"`,
 		fmt.Sprintf(`jenkins-upgrade dry-run --plan %s --home "$WORK/config" -o "$WORK/rehearsal.md"`, pf))
-	r.b.WriteString("   Fix every row under \"What failed, and what to do\", make a new plan, and rehearse again, until the report says every plugin loaded and all jobs came back. Delete the configuration copy when done.\n\n")
+	r.b.WriteString("   Fix every row under \"What failed, and what to do\", make a new plan, and rehearse again, until the report says every plugin loaded, all jobs came back and every pipeline still compiles and finds its steps. Delete the configuration copy when done.\n\n")
 	r.b.WriteString("2. **Download the plugins now,** so the window does not depend on the network:\n\n")
 	var dl []string
 	for i, s := range p.Steps {

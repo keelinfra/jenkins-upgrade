@@ -411,6 +411,14 @@ func ints(xs []int) string {
 func pipelineSection(b *strings.Builder, r *dryrun.Result) {
 	pl := r.Pipelines
 	b.WriteString("## Your pipelines\n\n")
+	if pl.Jobs == 0 && pl.Unbuilt > 0 {
+		fmt.Fprintf(b, "**Not checked.** %s %s, and %s a successful build in the build records that were read, so there was nothing to take. Either they have not built successfully yet, or the copy or backup of JENKINS_HOME was made without build records. The check needs each build's `build.xml` and `workflow-completed` directory; logs and archived artifacts can be left out.\n\n",
+			words.Verb(pl.Unbuilt, "There is", "There are"), words.Count(pl.Unbuilt, "Pipeline job"), words.Verb(pl.Unbuilt, "it does not have", "none of them has"))
+		if len(pl.Skipped) > 0 {
+			fmt.Fprintf(b, "Not checked: %s.\n\n", list(pl.Skipped, 10))
+		}
+		return
+	}
 	fmt.Fprintf(b, "Took what the last successful build of %s ran (the Jenkinsfile, scripts it loaded, %s and the steps it executed), and checked it on Jenkins %s without running anything.",
 		words.Count(pl.Jobs, "pipeline"), words.CountOf(pl.Libraries, "shared library version", "shared library versions"), r.Core)
 	switch {
@@ -434,6 +442,9 @@ func pipelineSection(b *strings.Builder, r *dryrun.Result) {
 			fmt.Fprintf(b, "| %s | %s |\n", cell(c.Job), cell(strings.Join(why, "\n")))
 		}
 		b.WriteString("\nThey worked on the version the controller runs: their last build succeeded.\n\n")
+	}
+	if pl.Unbuilt > 0 {
+		fmt.Fprintf(b, "%s %s no successful build to take, so %s not checked.\n\n", words.CountOf(pl.Unbuilt, "more Pipeline job", "more Pipeline jobs"), words.Verb(pl.Unbuilt, "has", "have"), words.Verb(pl.Unbuilt, "it was", "they were"))
 	}
 	if len(pl.Skipped) > 0 {
 		fmt.Fprintf(b, "Not checked: %s.\n\n", list(pl.Skipped, 10))

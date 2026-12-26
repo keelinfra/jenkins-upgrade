@@ -131,6 +131,10 @@ time:
 jenkins-upgrade next --home /var/lib/jenkins -o next.md --runbook runbook.md --install deb
 ```
 
+<img alt="jenkins-upgrade next on a Jenkins 2.541.3 controller with 84 plugins and 3 pipelines: it picks the step to 2.555.3 with 14 plugin updates, starts it offline in a throwaway container, and says GO: 84 of 84 plugins loaded, 3 of 3 jobs came back, 3 pipelines compile and find their steps, switch from Java 17 to 21 first, fixes the warnings of 2 plugins. Then the report and runbook files." src=".github/readme/next.gif" width="100%">
+
+<sub>A real run on a test controller: 13 seconds with the plugins and the Jenkins image already downloaded. The GIF shortens the wait while Jenkins starts.</sub>
+
 It reads the core and plugins from JENKINS_HOME (or a copy or backup of it), picks the next
 small step, and rehearses it with your configuration and pipelines in a throwaway container:
 
@@ -141,11 +145,15 @@ small step, and rehearses it with your configuration and pipelines in a throwawa
   line, and says how far behind the newest LTS you are and which Java the step needs.
 
 The report starts with **GO** (exit 0), **NO GO** (exit 1, with what failed and what to do),
-or **UP TO DATE**. On GO, `--runbook` has the commands for that one step: back up, update,
+or **UP TO DATE**. With `-o`, the terminal gets the short version shown above. On GO, `--runbook` has the commands for that one step: back up, update,
 start in quiet mode, verify, and restore the backup if verify says ROLL BACK. Next week it
 picks the step after it.
 
-Run it on a schedule, wherever Docker can read JENKINS_HOME or a backup of it:
+Run it on a schedule, wherever Docker can read JENKINS_HOME or a backup of it. The pipeline
+check needs the build records too: each job's last successful `build.xml` and
+`workflow-completed` directory (logs and archived artifacts are not read). From a backup
+without them, `next` still rehearses plugins and configuration, and says the pipelines were
+not checked.
 
 - [`examples/weekly/jenkins-upgrade-next.service`](examples/weekly/jenkins-upgrade-next.service)
   and [`.timer`](examples/weekly/jenkins-upgrade-next.timer): a systemd timer on the controller

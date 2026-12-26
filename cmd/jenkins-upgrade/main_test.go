@@ -795,6 +795,20 @@ func TestNext(t *testing.T) {
 	}
 	contains(t, "plan", read(t, planOut), `"to": "2.462.3"`)
 	contains(t, "runbook", read(t, rb), "# Upgrade runbook: Jenkins 2.462.1 → 2.462.3", "jenkins=2.462.3", "Made from `"+planOut+"`")
+	if strings.Contains(r.stderr, "[GO]") {
+		t.Errorf("report on stdout: no summary on stderr:\n%s", r.stderr)
+	}
+
+	// With the report in a file, the terminal gets a short summary. stderr
+	// is not a terminal here, so it has no colour.
+	md := filepath.Join(dir, "next.md")
+	r = cli(nil, append([]string{"next", "--plugins-file", current, "--core", "2.462.1", "-o", md, "--plan-out", planOut, "--runbook", rb, "--install", "deb"}, src...)...)
+	r.wantCode(t, 0)
+	contains(t, "summary", r.stderr, "\n [GO]  Jenkins 2.462.1 → 2.462.3\n", "  rehearsal   started in ", "  report      "+md+"\n", "  runbook     "+rb+"\n")
+	contains(t, "report file", read(t, md), "# Next upgrade step: GO")
+	if r.stdout != "" || strings.Contains(r.stderr, "\x1b[") {
+		t.Errorf("stdout %q; stderr has colour: %q", r.stdout, r.stderr)
+	}
 
 	// A failed rehearsal is NO GO, exit 1.
 	fakeDocker(t, "2026-10-21 12:41:52.000+0000 [id=41]\tSEVERE\tjenkins.InitReactorRunner$1#onTaskFailed: Failed Loading plugin Git v1.0 (git)\n"+
@@ -836,5 +850,30 @@ func TestNext(t *testing.T) {
 		{append([]string{"--plugins-file", current, "--core", "2.462.3", "--no-rehearse", "--json", filepath.Join(dir, "no", "r.json")}, src...), "no such file or directory"},
 	} {
 		cli(nil, append([]string{"next"}, c.args...)...).wantError(t, c.want)
+	}
+}
+
+func TestDimWriter(t *testing.T) {
+	var b bytes.Buffer
+	fmt.Fprintln(dimWriter{&b}, "reading update center data")
+	fmt.Fprint(dimWriter{&b}, "no newline")
+	if got := b.String(); got != "\x1b[2mreading update center data\x1b[0m\n\x1b[2mno newline\x1b[0m" {
+		t.Errorf("dim = %q", got)
+	}
+	// Not a terminal: no colour.
+	e := &env{stderr: &b, getenv: func(string) string { return "" }}
+	if e.color() {
+		t.Error("a buffer is not a terminal")
+	}
+	f, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for _, vars := range []map[string]string{{"NO_COLOR": "1"}, {"TERM": "dumb"}} {
+		e := &env{stderr: f, getenv: func(k string) string { return vars[k] }}
+		if e.color() {
+			t.Errorf("%v: colour", vars)
+		}
 	}
 }
